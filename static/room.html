@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sound room</title></head>
+<body>
+<script>
+"use strict";
+/* The sound of the main page comes in here (static/js/lend.js), passes through the equaliser and the chosen building, and
+   goes out. The main page itself is silent while this runs. */
+const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+/* seconds of echo, how soon it starts, how dark it gets, how loud next to the music */
+const HALLS = { chapel: [1.5, .012, 5200, .30], temple: [2.9, .026, 4200, .36], cathedral: [5.4, .045, 3000, .42] };
+let ctx, input, filters, lift, glue, dry, wet, hall, out, meter, bins, timer, halls = {};
+const sound = new BroadcastChannel("moresic-sound"), light = new BroadcastChannel("moresic-light");
+
+/* A building is modelled as noise that fades: separate for each ear, darker as it dies, with a few clear first reflections. */
+function build(name) {
+  if (halls[name]) return halls[name];
+  const [long, delay, dark] = HALLS[name], rate = ctx.sampleRate, n = Math.ceil(rate * long), buf = ctx.createBuffer(2, n, rate);
+  for (let ear = 0; ear < 2; ear++) {
+    const d = buf.getChannelData(ear), start = Math.floor(delay * rate); let low = 0;
+    for (let i = start; i < n; i++) {
+      const t = (i - start) / (n - start), cut = Math.min(.95, dark * (1 - t * .75) * 2 * Math.PI / rate);
+      low += cut * ((Math.random() * 2 - 1) - low);
+      d[i] = low * Math.pow(10, -3 * t) * Math.min(1, (i - start) / (rate * .02));
+    }
+    for (let k = 0; k < 7; k++) { const at = start + Math.floor(rate * (.006 + k * .0085 * long + (ear ? .0021 : 0) * (k + 1))); if (at < n) d[at] += .5 * Math.pow(.72, k) * (k % 2 ? -1 : 1); }
+  }
+  return halls[name] = buf;
+}
+
+async function open() {
+  ctx = new AudioContext({ latencyHint: "interactive", sampleRate: 48000 });
+  await ctx.audioWorklet.addModule("/static/js/lend.js");
+  input = new AudioWorkletNode(ctx, "take", { numberOfInputs: 0, outputChannelCount: [2] });
+  sound.onmessage = e => input.port.postMessage(e.data, [e.data.buffer]);
+  lift = ctx.createGain(); glue = ctx.createDynamicsCompressor(); dry = ctx.createGain(); wet = ctx.createGain(); hall = ctx.createConvolver(); out = ctx.createDynamicsCompressor(); meter = ctx.createAnalyser();
+  filters = BANDS.map((f, i) => { const b = ctx.createBiquadFilter(); b.type = i === 0 ? "lowshelf" : i === BANDS.length - 1 ? "highshelf" : "peaking"; b.frequency.value = f; b.Q.value = 1.1; return b; });
+  [input, lift, ...filters, glue].reduce((a, b) => (a.connect(b), b));
+  glue.connect(dry).connect(out); glue.connect(hall).connect(wet).connect(out);
+  Object.entries({ threshold: -1.5, knee: 0, ratio: 20, attack: .002, release: .12 }).forEach(([k, v]) => { out[k].value = v; });   // never clips
+  out.connect(ctx.destination); glue.connect(meter);
+  meter.fftSize = 1024; meter.smoothingTimeConstant = .72; bins = new Uint8Array(meter.frequencyBinCount);
+  await ctx.resume();
+}
+window.gaps = () => new Promise(r => { input.port.onmessage = e => r(e.data); input.port.postMessage("gaps"); });
+function set(param, value) { param.setTargetAtTime(value, ctx.currentTime, .04); }
+window.shape = async want => {
+  if (!ctx) await open();
+  const eq = want.eq || [], top = Math.max(0, ...eq);
+  filters.forEach((f, i) => set(f.gain, eq[i] || 0));
+  set(lift.gain, Math.pow(10, -top * .55 / 20));   // makes room, so raised bands do not distort
+  const even = !!want.even; set(glue.threshold, even ? -26 : 0); set(glue.ratio, even ? 3.2 : 1); set(glue.knee, even ? 18 : 0); set(glue.attack, .012); set(glue.release, .22);
+  const h = HALLS[want.hall];
+  if (h) { const buf = build(want.hall); if (hall.buffer !== buf) hall.buffer = buf; }
+  const mix = h ? (want.hall_mix ?? 50) / 50 : 0;
+  set(wet.gain, h ? h[3] * mix * 2.2 : 0); set(dry.gain, h ? 1 - .22 * Math.min(1, mix) : 1);
+  clearInterval(timer);
+  if (want.meter !== false) timer = setInterval(() => {   // eight numbers, bass to treble, for the moving light
+    meter.getByteFrequencyData(bins);
+    const cut = [2, 4, 7, 13, 26, 54, 110, 220, 420];
+    light.postMessage(cut.slice(1).map((to, i) => { let s = 0; for (let k = cut[i]; k < to; k++) s += bins[k]; return Math.round(s / (to - cut[i])) / 255; }));
+  }, 40);
+  return { on: true, rate: ctx.sampleRate, latency: ctx.baseLatency + (ctx.outputLatency || 0) };
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-look="day" data-surface="marble" data-player="marble">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Moresic</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<link rel="stylesheet" href="/static/fonts/dm-sans.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/acoustics.css">
+<link rel="stylesheet" href="/static/listening.css">
+<link rel="stylesheet" href="/static/library.css">
+<link rel="stylesheet" href="/static/panels.css">
+<link rel="stylesheet" href="/static/gallery.css">
+<link rel="stylesheet" href="/static/discovery.css">
+<link rel="stylesheet" href="/static/search.css">
+<link rel="stylesheet" href="/static/marble.css">
+<link rel="stylesheet" href="/static/now.css">
+<link rel="stylesheet" href="/static/for-you.css">
+<link rel="stylesheet" href="/static/import.css">
+<script>
+  try {
+    const d = document.documentElement.dataset;
+    d.look = JSON.parse(localStorage.getItem("moresic.look")) || "day";
+    d.surface = JSON.parse(localStorage.getItem("moresic.surface")) || "marble";
+    d.player = JSON.parse(localStorage.getItem("moresic.playerStyle")) || d.surface;
+  } catch { /* first start */ }
+</script>
+<script type="importmap">{ "imports": { "three": "/static/vendor/three.module.js", "three/addons/": "/static/vendor/jsm/" } }</script>
+</head>
+<body data-view="stage">
+
+<svg hidden>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-lyre" viewBox="0 0 36 40"><path d="M10 4C6 6 4 10 4 15c0 8 7 12 7 17h14c0-5 7-9 7-17 0-5-2-9-6-11M7 11h22M9 36h18M12 11l2 19m4-19v19m6-19-2 19M18 2l1.6 3.2L23 6.5l-3.4 1L18 11l-1.5-3.5-3.5-1 3.5-1.3z"/><path stroke-width="2.8" d="M5 9c-4 10 4 14 6 22m20-22c4 10-4 14-6 22"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-dusk" viewBox="0 0 24 24"><path d="M2 16h20m-17 4h14M6 16a6 6 0 0 1 12 0M12 3v3M3.5 7l2.2 2m14.8-2-2.2 2"/></symbol>
+  <symbol id="i-compass-star" viewBox="0 0 24 24"><path d="m12 1 1.6 8.9L22 12l-8.4 1.8L12 23l-1.8-9.2L2 12l8.2-2.1z" fill="currentColor" stroke="none"/><path d="m5 5 2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4-6 4z"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12h7"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2zm18 0a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14m5-16v18m5-14v10m4-8v6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h10M4 10h8M4 15h5M17 17V6l4 1"/><ellipse cx="14.5" cy="17.5" rx="2.5" ry="2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 3.1 6.2 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2L7 14.1 2 9.2l6.9-1z"/></symbol>
+  <symbol id="i-random" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M7.5 7.5v.01m4.5 4.5v.01m4.5 4.5v.01m0-9v.01m-9 9v.01"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 11h10a5 5 0 1 1 0 10h-4M4 11l5-5m-5 5 5 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-crate" viewBox="0 0 24 24"><path d="M4 9v10h16V9M4 14h16M7 9V5M11 9V4M15 9V6M18 9V5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14v11h-8l-4 4v-4H5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M10 20V5M15 20v-10M20 20V8"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5-1l-2.6 2.6 1.9 1.9L21 7.4a4 4 0 0 1-5.4 5L8 20l-3-3 7.6-7.6a4 4 0 0 1 1.9-2.9z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6v12l9-6z" fill="currentColor"/><path d="M18 6v12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6v12l-9-6z" fill="currentColor"/><path d="M6 6v12"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3.200-1.600 4-3.300M13 9.800C14 8.200 15 7 17 7h3M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 12V9.500A2.500 2.500 0 0 1 7.500 7H19M16.500 4.500 19 7l-2.500 2.500M19 12v2.500a2.500 2.500 0 0 1-2.500 2.500H5M7.500 14.500 5 17l2.500 2.500"/></symbol>
+  <symbol id="i-repeat1" viewBox="0 0 24 24"><path d="M5 12V9.500A2.500 2.500 0 0 1 7.500 7H19M16.500 4.500 19 7l-2.500 2.500M19 12v2.500a2.500 2.500 0 0 1-2.500 2.500H5M7.500 14.500 5 17l2.500 2.500M11 11l1.500-1v4.500"/></symbol>
+  <symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15 12 20 12 20z"/></symbol>
+  <symbol id="i-liked" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15 12 20 12 20z" fill="currentColor"/></symbol>
+  <symbol id="i-dislike" viewBox="0 0 24 24"><path d="M8 4v10M8 14l4 6c1.500 0 2.200-1 2-2.500L13.500 14H18a2 2 0 0 0 2-2.300l-1-6A2 2 0 0 0 17 4H4v10z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h10M17 12v7l4-3.500z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9.500l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 16a5.500 5.500 0 0 1 0-8M16 8a5.500 5.500 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M5 6h14M5 11h9M5 16h12"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M5 20V10M5 6V4M12 20v-4M12 12V4M19 20v-9M19 7V4M3 8h4M10 14h4M17 9h4"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM12 12h6v5h-6z"/></symbol>
+  <symbol id="i-oracle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM18.500 16l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/></symbol>
+  <symbol id="i-temple" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5zM5 9v9M9.700 9v9M14.300 9v9M19 9v9M3 20.500h18"/></symbol>
+</svg>
+
+<div class="doors" id="doors" aria-hidden="true"><i></i><i></i><b><svg class="ico"><use href="#i-lyre"/></svg>Moresic</b></div>
+<a class="skip-link" href="#stage">Skip to content</a>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand-bar"><a class="brand" href="#/home" aria-label="Moresic, home"><svg class="ico"><use href="#i-lyre"/></svg><span>Moresic</span></a><button class="icon-btn" id="toggle-nav" aria-label="Collapse navigation" aria-expanded="true" title="Collapse navigation"><svg class="ico"><use href="#i-sidebar"/></svg></button></div>
+    <div class="ways"><button class="icon-btn" id="go-back" aria-label="Back" title="Back"><svg class="ico"><use href="#i-back"/></svg></button><button class="icon-btn" id="go-fwd" aria-label="Forward" title="Forward"><svg class="ico"><use href="#i-fwd"/></svg></button></div>
+    <form class="finder" id="finder" role="search">
+      <label class="field"><svg class="ico"><use href="#i-search"/></svg><span class="sr">Search for music</span><input id="q" type="search" placeholder="Search songs, artists, albums or paste a link" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sugg"><kbd aria-hidden="true">Ctrl K</kbd></label>
+      <div class="sugg scroll" id="sugg" role="listbox" aria-label="Results" hidden></div>
+    </form>
+    <span class="grip"></span>
+    <div class="top-actions">
+      <button class="icon-btn" id="commands" aria-label="Quick actions" title="Quick actions (Ctrl + J)"><svg class="ico"><use href="#i-command"/></svg></button>
+      <button class="icon-btn" id="ambience" aria-label="Appearance" title="Appearance"><svg class="ico"><use href="#i-sun"/></svg></button>
+      <button id="toggle-dock" aria-label="Toggle side panel" aria-expanded="true" aria-controls="dj" title="Toggle side panel"><svg class="ico"><use href="#i-panel"/></svg><span>DJ</span></button>
+    </div>
+  </header>
+
+  <aside class="crate slab" aria-label="Library">
+    <nav class="places" id="places" aria-label="Main">
+      <span class="nav-label">Listen</span>
+      <a href="#/home" data-page="home"><svg class="ico"><use href="#i-home"/></svg><span>Home</span></a>
+      <a href="#/explore" data-page="explore"><svg class="ico"><use href="#i-compass"/></svg><span>Discover</span></a>
+      <a href="#/mix" data-page="mix"><svg class="ico"><use href="#i-radio"/></svg><span>Daily mix</span></a>
+      <span class="nav-label">My music</span>
+      <a href="#/library/playlists" data-page="library"><svg class="ico"><use href="#i-crate"/></svg><span>Library</span></a>
+      <a href="#/saved" data-page="saved"><svg class="ico"><use href="#i-mark"/></svg><span>Listen later</span><small id="saved-count"></small></a>
+      <a href="#/stats" data-page="stats"><svg class="ico"><use href="#i-stats"/></svg><span>Listening stats</span></a>
+      <a href="#/sound" data-page="sound"><svg class="ico"><use href="#i-sound"/></svg><span>Acoustics</span></a>
+      <a href="#/tools" data-page="tools"><svg class="ico"><use href="#i-tools"/></svg><span>Tools</span></a>
+    </nav>
+    <div class="crate-tools">
+      <span class="nav-label">Playlists</span>
+      <button class="icon-btn" id="find-playlist" aria-label="Filter playlists" title="Filter playlists" aria-expanded="false" aria-controls="crate-filter"><svg class="ico"><use href="#i-search"/></svg></button>
+      <button class="icon-btn" id="new-playlist" aria-label="New playlist" title="New playlist"><svg class="ico"><use href="#i-new"/></svg></button>
+      <button class="icon-btn" id="refresh" aria-label="Refresh playlists" title="Refresh playlists"><svg class="ico"><use href="#i-refresh"/></svg></button>
+    </div>
+    <label class="field" id="crate-filter" hidden><svg class="ico"><use href="#i-search"/></svg><span class="sr">Find a playlist</span><input id="crate-search" type="search" placeholder="Filter playlists" autocomplete="off"></label>
+    <nav class="spines scroll" id="spines" aria-label="Playlists"></nav>
+    <div class="mini-screen" id="mini-screen" data-screen hidden></div>
+    <div class="crate-foot"><a class="account" id="account" href="#/settings">Connecting</a><a class="icon-btn" href="#/settings" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-gear"/></svg></a></div>
+  </aside>
+
+  <div class="mid slab">
+    <div class="banner" id="banner" role="status" hidden></div>
+    <main class="stage scroll" id="stage" tabindex="-1"></main>
+    <div class="picked" id="picked" role="toolbar" aria-label="Selected songs" hidden></div>
+  </div>
+
+  <aside class="dj slab" id="dj" aria-label="Side panel">
+    <div class="resizer" id="resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust side panel width" aria-valuemin="300" aria-valuemax="520" aria-valuenow="340" title="Drag to resize, double-click to reset"></div>
+    <nav class="ptabs" id="ptabs" role="tablist" aria-label="Side panel">
+      <button role="tab" data-panel="dj" id="tab-dj" aria-controls="p-dj"><svg class="ico"><use href="#i-oracle"/></svg>DJ</button><button role="tab" data-panel="queue" id="tab-queue" aria-controls="p-queue">Queue</button><button role="tab" data-panel="lyrics" id="tab-lyrics" aria-controls="p-lyrics">Lyrics</button><button role="tab" data-panel="related" id="tab-related" aria-controls="p-related">Related</button>
+    </nav>
+    <section class="panel" id="p-dj" role="tabpanel" aria-labelledby="tab-dj">
+      <header class="deck">
+        <a class="niche" id="niche" href="#/gallery" title="Open the sculpture gallery" aria-label="Open the sculpture gallery"></a>
+        <div class="deck-text"><h2>Moresic DJ</h2><p id="dj-status" role="status">Ready when you are</p></div>
+        <button class="icon-btn" id="new-chat" aria-label="Start a new chat" title="Start a new chat"><svg class="ico"><use href="#i-new"/></svg></button>
+      </header>
+      <div class="log scroll" id="log" tabindex="0" role="log" aria-label="Conversation"></div>
+      <div class="notice" id="key-notice" hidden><span>Want to chat with the DJ?</span><a class="btn quiet" href="#/settings/dj">Set up AI</a></div>
+      <div class="composer"><form id="form">
+        <textarea id="input" rows="1" maxlength="20000" placeholder="Ask for anything" aria-label="Message the DJ"></textarea>
+        <button class="send" id="send" aria-label="Send"><svg class="ico"><use href="#i-up"/></svg></button>
+      </form>
+      <div class="brain"><label><span class="sr">AI model</span><select id="model" title="AI model"></select></label><label><span class="sr">Thinking</span><select id="effort" title="How long it thinks"></select></label></div></div>
+    </section>
+    <section class="panel scroll" id="p-queue" role="tabpanel" aria-labelledby="tab-queue" hidden></section>
+    <section class="panel scroll" id="p-lyrics" role="tabpanel" aria-labelledby="tab-lyrics" hidden></section>
+    <section class="panel scroll" id="p-related" role="tabpanel" aria-labelledby="tab-related" hidden></section>
+  </aside>
+
+  <footer class="player" id="player" aria-label="Player">
+    <div class="p-song" id="p-song"></div>
+    <div class="transport">
+    <div class="p-keys">
+      <button class="icon-btn" id="b-shuffle" aria-label="Shuffle" title="Shuffle (S)" aria-pressed="false"><svg class="ico"><use href="#i-shuffle"/></svg></button>
+      <button class="icon-btn" id="b-prev" aria-label="Previous" title="Previous (Shift + Left)"><svg class="ico"><use href="#i-prev"/></svg></button>
+      <button class="play-btn" id="b-play" aria-label="Play" title="Play or pause (Space)"><svg class="ico"><use href="#i-play"/></svg></button>
+      <button class="icon-btn" id="b-next" aria-label="Next" title="Next (Shift + Right)"><svg class="ico"><use href="#i-next"/></svg></button>
+      <button class="icon-btn" id="b-repeat" aria-label="Repeat: off" title="Repeat (R)" aria-pressed="false"><svg class="ico"><use href="#i-repeat"/></svg></button>
+    </div>
+    <div class="timeline"><span id="clock">0:00</span><div class="seek" id="seek" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><i></i><b></b><output id="seek-tip"></output></div><button id="length" title="Show remaining time" aria-label="Show remaining time">0:00</button></div>
+    </div>
+    <div class="p-more">
+      <button type="button" id="classic-time" title="Show remaining time">0:00 / 0:00</button>
+      <button class="icon-btn speed" id="b-speed" aria-label="Speed" title="Speed">1x</button>
+      <button class="icon-btn" id="b-sleep" aria-label="Sleep timer" title="Sleep timer" aria-pressed="false"><svg class="ico"><use href="#i-moon"/></svg></button>
+      <button class="icon-btn" id="b-mini" aria-label="Small player" title="Small player" hidden><svg class="ico"><use href="#i-mini"/></svg></button>
+      <button class="icon-btn" id="b-lyrics" aria-label="Lyrics" title="Lyrics"><svg class="ico"><use href="#i-lyrics"/></svg></button>
+      <button class="icon-btn" id="b-queue" aria-label="Queue" title="Queue (Q)"><svg class="ico"><use href="#i-queue"/></svg></button>
+      <div class="vol"><button class="icon-btn" id="b-mute" aria-label="Mute" title="Mute (M)"><svg class="ico"><use href="#i-vol"/></svg></button><input id="volume" type="range" min="0" max="100" aria-label="Volume"></div>
+      <button class="icon-btn" id="b-options" aria-label="Player options" title="Player options"><svg class="ico"><use href="#i-dots"/></svg></button>
+      <a class="icon-btn" id="b-now" href="#/now" aria-label="Now playing" title="Now playing (N)"><svg class="ico"><use href="#i-full"/></svg></a>
+    </div>
+  </footer>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button data-to="stage" data-go="home"><svg class="ico"><use href="#i-home"/></svg>Home</button>
+    <button data-to="stage" data-go="explore"><svg class="ico"><use href="#i-compass"/></svg>Discover</button>
+    <button data-to="crate"><svg class="ico"><use href="#i-crate"/></svg>Library</button>
+    <button data-to="dj"><svg class="ico"><use href="#i-oracle"/></svg>DJ</button>
+  </nav>
+</div>
+
+<div class="screen" id="screen" aria-hidden="true"><div class="reel front"><div id="reel-a"></div></div><div class="reel"><div id="reel-b"></div></div></div>
+<div class="frame-top" id="frame-top" hidden></div>
+<div class="frame" id="frame" hidden><button data-w="minimize" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 12 12"><path d="M1.500 6.500h9"/></svg></button><button data-w="maximize" aria-label="Maximise" title="Maximise"><svg viewBox="0 0 12 12"><path class="one" d="M1.500 1.500h9v9h-9z"/><path class="two" d="M1.500 3.500h7v7h-7zM3.500 3.500v-2h7v7h-2"/></svg></button><button data-w="close" aria-label="Close" title="Close"><svg viewBox="0 0 12 12"><path d="M1.500 1.500l9 9M10.500 1.500l-9 9"/></svg></button></div>
+<div class="menu scroll" id="menu" role="menu" hidden></div>
+<dialog class="dialog" id="dialog"></dialog>
+<div class="toasts" id="toasts" role="status"></div>
+<input type="file" id="files" hidden multiple>
+
+<script src="/static/js/core.js"></script>
+<script src="/static/js/player.js"></script>
+<script src="/static/js/filter.js"></script>
+<script src="/static/js/lists.js"></script>
+<script src="/static/js/pages.js"></script>
+<script src="/static/js/settings.js"></script>
+<script src="/static/js/dj.js"></script>
+<script src="/static/js/remote.js"></script>
+<script src="/static/js/search.js"></script>
+<script src="/static/js/desktop.js"></script>
+<script src="/static/js/studio.js"></script>
+<script src="/static/js/discovery.js"></script>
+<script src="/static/js/collection.js"></script>
+<script src="/static/js/history.js"></script>
+<script src="/static/js/listening.js"></script>
+<script src="/static/js/gallery.js"></script>
+<script src="/static/js/now.js"></script>
+<script src="/static/js/import.js"></script>
+<script src="/static/js/for-you.js"></script>
+<script src="/static/js/main.js"></script>
+<script type="module" src="/static/js/temple.js"></script>
+<script type="module" src="/static/js/acoustics.js"></script>
+</body>
+</html>

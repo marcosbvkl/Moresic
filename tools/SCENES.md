@@ -1,0 +1,32 @@
+# Moresic scenes
+
+## Assets
+
+- The Cleveland Museum of Art's CC0 scans supply `apollo.glb` ([Head of Apollo, 2023.108](https://www.clevelandart.org/art/2023.108), 94,564 triangles) and `muse.glb` ([Antonio Canova, Terpsichore Lyran, 1968.212](https://www.clevelandart.org/art/1968.212), 114,472 triangles).
+- Poly Haven's CC0 [Marble Bust 01](https://polyhaven.com/a/marble_bust_01), [Marble 01](https://polyhaven.com/a/marble_01) and [Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04) supply the second DJ portrait and the stone materials. Files live in `static/models` and `static/stone`.
+- The architecture, headphone fittings, sea, landscape, boat, lighting, vinyl deck and labels are built in `static/js/{sanctuary,aegean,temple,turntable}.js` with the bundled Three.js. The WebP posters are renders of these scenes.
+
+## Rendering
+
+Home and Coast reuse one WebGL 2 renderer. The DJ, Temple and Deck each have their own. Gallery sessions release their renderers on exit. Each portrait owns disposable GPU resources while sharing decoded source data. The projected water grid, distant headlands and reflections are designed for these camera angles.
+
+High, Auto, Balanced and Power saver target up to 60, 30, 30 and 20 fps respectively. The video façade caps at 24. Power saver loads compact Apollo and Muse meshes with baked vertex colours. Auto can use them on constrained systems or after sustained slow frames. The gallery always uses full scans. Still and reduced motion redraw on changes. Off and unavailable WebGL use posters. Home and Coast have four lighting presets in two crops. The static deck and façade use a generic label. The playback iframe remains separate.
+
+## Regeneration
+
+Run from the project root. Existing full scans are sufficient for normal regeneration. To decode replacement museum GLBs, stage `apollo-cma.glb` and `terpsichore.glb` in `build/art`, install `@gltf-transform/core@4`, `@gltf-transform/extensions@4` and `draco3dgltf` under `build/qa`, then run `node tools/sculptures.mjs`.
+
+```sh
+python -m pip install --target build/qa/geometry meshoptimizer==0.2.30a0 numpy Pillow
+python tools/sculpture_lod.py
+npm install --prefix build/qa playwright
+node build/qa/node_modules/playwright/cli.js install chromium --only-shell
+node tools/scene-stills.cjs
+node tools/gallery-stills.cjs
+```
+
+The Python step welds seams and simplifies Apollo to 13,500 triangles and Muse to 16,500. Poster generation overwrites the corresponding local WebPs. Pass scene names such as `vista sanctuary` to `scene-stills.cjs` for a subset. Browser and driver differences can affect pixels.
+
+## Verification
+
+Run `node tests/ui/now.cjs` for transport state, keyboard navigation, focus, mobile layout and poster selection. Set `MORESIC_TEST_SCENES=1` to include the WebGL renderer lifetime regression. Set `MORESIC_TEST_BROWSER` to a Chromium executable to use an installed browser. The fixture intercepts service calls and simulates playback.

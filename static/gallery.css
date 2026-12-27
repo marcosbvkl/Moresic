@@ -1,0 +1,114 @@
+/* A quiet display case for the collection. The sculpture is always free to
+   rotate in the main viewport. The article stays scrollable on short screens. */
+.deck a.niche { display:block; cursor:zoom-in; pointer-events:auto; }
+.deck a.niche > canvas { pointer-events:none; }
+.deck a.niche::after {
+  content:"View in 3D"; position:absolute; right:50%; transform:translate(50%,5px); inset-block-end:5%;
+  font:650 11px var(--body); color:#fff8e9; border:1px solid #fee3b369; background:#0d242bd9;
+  padding:5px 11px; border-radius:25px; opacity:0; transition:opacity .23s,transform .23s;
+  box-shadow:0 3px 10px #07111433; white-space:nowrap; pointer-events:none;
+}
+#p-dj:has(.hello) .deck .niche:is(:hover,:focus-visible)::after { opacity:1; transform:translate(50%,0); }
+.opt.gallery-link { text-decoration:none; cursor:zoom-in; }
+.opt.gallery-link:hover b { color:var(--gold); }
+.gallery {
+  --orb:#49706c; --rim:#234347; --back:#10272d; --glow:#dcbb78; --bright:#ffdda4;
+  min-height:100%; display:flex; flex-direction:column; color:#fef8ed;
+  background:var(--back); isolation:isolate; overflow:hidden; position:relative;
+  transition:background-color .65s; animation:page-enter .48s var(--out);
+}
+.gallery[data-light="sunset"] { --back:#291f27; --rim:#633539; --orb:#b66c40; --glow:#e3a260; }
+.gallery[data-light="nocturne"] { --back:#071327; --rim:#142f50; --orb:#355983; --glow:#b9cbec; }
+.gallery :focus-visible { outline-color:var(--bright); }
+.gallery-bar,.gallery-steps,.gallery-bar > span,.gallery-controls,.gallery-setting,.gallery-finishes,.light-picks,.sculpture-picks { display:flex; align-items:center; }
+.gallery-bar { background:#0001; border-bottom:1px solid #fcf1d622; padding:0 clamp(12px,3cqi,40px); height:62px; gap:20px; }
+.gallery-bar > span { margin-right:auto; color:var(--bright); gap:12px; font-weight:680; letter-spacing:.16em; font-size:11px; text-transform:uppercase; }
+.gallery-bar > span .ico { height:27px; width:26px; }
+.gallery .icon-btn { color:inherit; width:38px; height:38px; }
+.gallery .icon-btn:is(:hover,:focus-visible):not(:disabled), .gallery .icon-btn[aria-pressed=true] { background:#fff2; color:var(--bright); }
+.gallery-steps { color:#faf4df; gap:7px; font:550 12px/1 var(--body); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
+.gallery-steps .ico,.gallery-controls .ico { width:17px; height:17px; }
+.gallery-work { position:relative; flex:1; display:grid; grid-template-columns:clamp(300px,32cqi,410px) minmax(0,1fr); }
+.gallery-info { grid-row:1; grid-column:1; padding:clamp(22px,3.6cqi,54px) 0 clamp(26px,3.5cqi,48px) clamp(23px,4cqi,65px); align-self:center; }
+.gallery-info h1 { color:inherit; font:580 clamp(37px,4.1cqi,63px)/1.03 var(--display); margin:13px 0; letter-spacing:-.037em; text-wrap:balance; }
+.gallery-info p { font-size:clamp(13px,1.35cqi,15px); line-height:1.6; color:#d0dad7; }
+.gallery-info .art-era { color:var(--bright); font:670 10.5px/1.5 var(--body); letter-spacing:.16em; text-transform:uppercase; }
+.gallery-figure { grid-column:2; position:sticky; top:0; min-width:0; align-self:start; overflow:hidden; height:calc(100dvh - var(--top) - var(--player-height,91px) - 62px - var(--gallery-margin,0px)); min-height:390px; container-type:size; display:grid; place-items:center; }
+[data-surface="marble"] .gallery-work { --gallery-margin:26px; }
+.gallery-figure::before { content:""; inset:0; position:absolute; background:radial-gradient(closest-side,var(--orb),var(--rim) 67%,transparent 100%); transform:scale(1.1,1.02); opacity:.91; mask:linear-gradient(90deg,transparent,black 18%,black 90%,transparent); }
+.gallery-figure::after { content:""; position:absolute; z-index:0; width:60%; height:17%; bottom:3%; background:radial-gradient(ellipse at center,#050e147a 0%,transparent 68%); filter:blur(4px); pointer-events:none; }
+.gallery-rings { position:absolute; translate:0 -24px; width:min(80cqw,73cqh); aspect-ratio:1; border:1px solid color-mix(in srgb,var(--glow) 60%,transparent); border-radius:50%; box-shadow:0 0 45px -20px var(--glow); opacity:.6; }
+.gallery-rings::after { content:""; position:absolute; border:1px solid var(--glow); inset:2.3%; border-radius:50%; opacity:.5; }
+.gallery-rings::before { content:""; position:absolute; inset:-4.6%; border-radius:50%;
+  background:repeating-conic-gradient(var(--glow) 0deg .21deg,transparent .31deg 3deg);
+  mask:radial-gradient(closest-side,transparent calc(100% - 14px),#000 calc(100% - 13px)); opacity:.76; }
+.gallery-figure > .still-art,.exhibit-object { position:absolute; inset:0 0 46px 0; z-index:1; }
+.gallery-figure .still-art { opacity:0; background:var(--still-sculpture) center/contain no-repeat; pointer-events:none; }
+.exhibit-object { touch-action:none; cursor:grab; user-select:none; outline-offset:-3px; opacity:0; transition:opacity .5s; }
+.exhibit-object canvas { position:absolute; width:100%; height:100%; inset:0; }
+.exhibit-object.turning { cursor:grabbing; }
+.rendered .exhibit-object,.static-art .gallery-figure .still-art { opacity:1; }
+.static-art .exhibit-object { display:none; }
+.exhibit-hint { position:absolute; bottom:69px; color:#e6eeec; font:550 11.5px var(--body); opacity:.92; z-index:2; letter-spacing:.02em; pointer-events:none; transition:opacity .25s; text-shadow:0 1px 4px #0b111b; }
+.gallery-figure:has(.turning) .exhibit-hint { opacity:0; }
+@media(max-height:820px) { .gallery-rings { width:min(80cqw,67cqh); } }
+.exhibit-object.turning ~ .exhibit-hint { opacity:0; }
+.gallery-controls { position:absolute; bottom:16px; z-index:3; background:#06151f78; border:1px solid #fffffa3b; padding:3px 6px; border-radius:40px; gap:3px; backdrop-filter:blur(13px); }
+.gallery.expanded .gallery-info { display:none; }
+.gallery.expanded .gallery-work { grid-template-columns:1fr; }
+.gallery.expanded .gallery-figure { grid-column:1; }
+.sculpture-picks { gap:7px; margin:22px 0 0; }
+.sculpture-picks button { flex:1; display:grid; min-width:0; justify-items:center; align-content:start; row-gap:4px; font:570 11px/1.3 var(--body); color:#e0e4df; }
+.sculpture-picks button span { display:block; width:100%; height:clamp(58px,8vh,100px); border-radius:10px; border:1px solid #ffffff23; background:var(--thumb) center 6px / auto 96% no-repeat,linear-gradient(150deg,#ffffff26,#ffffff07); transition:background-color .23s,border-color .23s; }
+.sculpture-picks button:hover span { background-color:#ffffff18; }
+.sculpture-picks button[aria-pressed=true] { color:var(--bright); }
+.sculpture-picks button[aria-pressed=true] span { border-color:var(--bright); background-color:#f5cb8919; }
+.sculpture-picks [data-object="apollo"] { --thumb:url(/static/stone/gallery-apollo-stone.webp); }
+.sculpture-picks [data-object="bust"] { --thumb:url(/static/stone/gallery-bust-stone.webp); }
+.sculpture-picks [data-object="muse"] { --thumb:url(/static/stone/gallery-muse.webp); }
+.gallery-light,.gallery-material,.still-note { margin-top:20px; border-top:1px solid #ffffff25; padding-top:16px; }
+.gallery-setting { gap:10px; font:650 13px/1.5 var(--body); margin-bottom:10px; }
+.gallery-setting .ico { width:18px; height:18px; }
+.gallery-setting input,.gallery-setting output { margin:0 0 0 auto; font-variant-numeric:tabular-nums; }
+.gallery .switch { --slab:#ecdfd1; --slab-2:#667677; --ink:#0c2228; --gold:#f6d491; }
+.gallery-material .btn { width:100%; margin-top:14px; gap:8px; color:var(--back); background:var(--gild); font-size:13px; }
+.gallery-material .btn:disabled { opacity:1; color:var(--bright); background:#ffffff0f; box-shadow:none; }
+.gallery-material .btn:hover:enabled { color:#15252c; background:#ffe3b0; }
+.gallery-material a.btn { margin-top:0; }
+.gallery-finishes,.light-picks { justify-content:space-between; gap:5px; }
+.gallery-finishes button,.light-picks button { flex:auto; display:inline-flex; justify-content:center; align-items:center; gap:6px; border-radius:40px; padding:0 5px; height:33px; color:#f0eee6; border:1px solid #ffffff28; font-size:11.8px; font-weight:580; }
+.gallery-finishes i { display:block; width:13px; height:13px; border-radius:50%; }
+[data-metal="gold"] i { background:linear-gradient(140deg,#ad7634,#ffe2a2 54%,#bf892d); }
+[data-metal="silver"] i { background:linear-gradient(140deg,#718088,#f5fafc 54%,#9da6ab); }
+[data-metal="bronze"] i { background:linear-gradient(140deg,#a15f3d,#f1ac7d 54%,#83452a); }
+.gallery-finishes button:hover,.light-picks button:hover,.gallery-finishes [aria-pressed=true],.light-picks [aria-pressed=true] { background:#ffffff10; border-color:var(--bright); color:var(--bright); }
+#art-angle { display:block; width:100%; margin:0 0 10px; accent-color:var(--bright); }
+#art-degrees { color:var(--bright); font-weight:500; }
+#art-credit { margin-top:22px; color:#b6c7c5; font-size:11px; }
+.still-note { font-size:13px; }
+.still-note .text-link { color:var(--bright); }
+@media(max-height:935px) {
+  .gallery-info { padding-block:18px; }
+  .gallery-info h1 { margin-block:9px; }
+  #art-credit { margin-top:15px; }
+}
+@container (max-width:725px) {
+  .gallery-bar { height:51px; padding-inline:11px; gap:4px; }
+  .gallery-bar > span { font-size:9.5px; gap:6px; letter-spacing:.08em; }
+  .gallery-bar .icon-btn { width:33px; height:35px; }
+  .gallery-steps { gap:4px; font-size:11px; }
+  .gallery-work { grid-template-columns:1fr; grid-template-rows:auto auto; }
+  .gallery-info { grid-column:1; grid-row:2; padding:8px clamp(19px,5cqi,36px) 33px; }
+  .gallery-figure { position:relative; grid-column:1; grid-row:1; height:clamp(338px,min(55dvh,115cqi),560px); min-height:0; }
+  .gallery-figure .exhibit-hint { bottom:57px; font-size:10px; }
+  .gallery-figure .gallery-controls { bottom:7px; }
+  .gallery-rings { width:min(80cqw,65cqh); }
+  .gallery-info h1 { font-size:36px; margin:8px 0; }
+  .gallery-info p { font-size:13px; }
+  .gallery.expanded .gallery-figure { height:calc(100dvh - 213px); min-height:265px; }
+}
+@container (max-width:345px) {
+  .gallery-bar > span .ico { display:none; }
+  .gallery-steps { gap:0; }
+  .gallery .gallery-steps .icon-btn { width:28px; }
+}

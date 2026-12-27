@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-look="day">
+<head>
+<meta charset="utf-8">
+<title>Moresic</title>
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .m { position: absolute; inset: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 12px 12px 22px; background: var(--slab) var(--stone) -200px -300px / 900px; box-shadow: inset 0 1px 0 var(--glint); -webkit-app-region: drag; }
+  .m button, .m .seek { -webkit-app-region: no-drag; }
+  .m img, .m .noimg { width: 82px; height: 82px; object-fit: cover; border: 4px solid var(--slab); border-radius: 3px; background: var(--slab-3); box-shadow: var(--raise); }
+  .m .t, .m .a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m .t { font-weight: 700; padding-right: 52px; } .m .a { color: var(--mute); font-size: 15px; }
+  .m .keys { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
+  .m .play-btn { width: 40px; height: 40px; margin: 0 4px; box-shadow: inset 1px 1px 0 #fff3d0b0, 1px 2px 5px var(--shade); } .m .play-btn .ico { width: 20px; height: 20px; }
+  .m .seek { top: auto; bottom: 0; overflow: hidden; }
+  .m .win { position: absolute; right: 6px; top: 6px; display: flex; } .m .win .icon-btn { width: 28px; height: 28px; } .m .win .ico { width: 15px; height: 15px; }
+</style>
+<script>try { document.documentElement.dataset.look = JSON.parse(localStorage.getItem("moresic.look")) || "day"; } catch { /* first start */ }</script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.500"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l9 6-9 6z" fill="currentColor"/><path d="M18 6v12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6z" fill="currentColor"/><path d="M6 6v12"/></symbol>
+  <symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+</svg>
+<div class="m">
+  <span class="noimg" id="pic"></span>
+  <div style="min-width:0"><div class="t" id="t">Nothing is playing</div><div class="a" id="a"></div>
+    <div class="keys"><button class="icon-btn" data-c="previous" aria-label="Previous"><svg class="ico"><use href="#i-prev"/></svg></button><button class="play-btn" data-c="toggle" id="go" aria-label="Play"><svg class="ico"><use href="#i-play"/></svg></button><button class="icon-btn" data-c="next" aria-label="Next"><svg class="ico"><use href="#i-next"/></svg></button><button class="icon-btn" data-c="like" id="like" aria-label="Like" aria-pressed="false"><svg class="ico"><use href="#i-like"/></svg></button></div></div>
+  <div class="win"><button class="icon-btn" data-c="open" aria-label="Open Moresic" title="Open Moresic"><svg class="ico"><use href="#i-expand"/></svg></button><button class="icon-btn" data-c="mini" aria-label="Close" title="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+  <div class="seek" id="seek"><i></i></div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id); let song = { length: 0 }, thumb = "";
+desktop.onPlaying(s => {
+  song = s; $("t").textContent = s.title || "Nothing is playing"; $("a").textContent = s.artists || "";
+  $("go").innerHTML = `<svg class="ico"><use href="#i-${s.playing ? "pause" : "play"}"/></svg>`; $("go").setAttribute("aria-label", s.playing ? "Pause" : "Play");
+  $("like").setAttribute("aria-pressed", !!s.like); $("seek").style.setProperty("--at", s.length ? s.at / s.length : 0); document.body.classList.toggle("playing", s.playing);
+  if (s.thumb !== thumb) { thumb = s.thumb || ""; const el = document.createElement(thumb ? "img" : "span"); el.id = "pic"; if (thumb) { el.src = thumb; el.alt = ""; el.referrerPolicy = "no-referrer"; } else el.className = "noimg"; $("pic").replaceWith(el); }
+});
+document.addEventListener("click", e => { const c = e.target.closest("[data-c]")?.dataset.c; if (c) desktop.command(c); });
+$("seek").onclick = e => { const r = $("seek").getBoundingClientRect(); if (song.length) desktop.command("seek", (e.clientX - r.left) / r.width * song.length); };
+addEventListener("storage", e => { if (e.key === "moresic.look") document.documentElement.dataset.look = JSON.parse(e.newValue); });
+</script>
+</body>
+</html>
