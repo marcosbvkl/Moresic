@@ -1,4 +1,4 @@
-"""Offline Discover probes. Run python tests/test_for_you_metrics.py for the measurements.
+"""Offline Discover probes. Run python tests/python/test_for_you_metrics.py for the measurements.
 
 The held-out genre is hidden from the ranker. Several unrelated songs also
 receive multiple votes and some true matches appear only once. This measures

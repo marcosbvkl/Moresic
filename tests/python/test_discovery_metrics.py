@@ -1,4 +1,4 @@
-"""Offline recommendation regression benchmark. Run 'python tests/test_discovery_metrics.py'.
+"""Offline recommendation regression benchmark. Run 'python tests/python/test_discovery_metrics.py'.
 
 Four artificial music scenes each have eight artists. In every trial we hold
 out a new recording per artist, train on distinct earlier recordings, and

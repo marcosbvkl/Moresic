@@ -181,7 +181,7 @@ function showGallery(id) {
   };
   describe();
   if (!live) { fallback(); return; }
-  import("./exhibit.js").then(({createExhibit})=>{
+  import("./scenes/exhibit.js").then(({createExhibit})=>{
     if(cancel) return;
     renderer=createExhibit(object,{
       onSpin:on=>host.querySelector('[data-cam="spin"]').setAttribute("aria-pressed",on),

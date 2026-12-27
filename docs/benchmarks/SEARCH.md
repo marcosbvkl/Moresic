@@ -4,8 +4,8 @@ These offline checks use fabricated recordings, play counts and provider respons
 
 ```powershell
 $env:PYTHONIOENCODING = 'utf-8'
-.\.venv\Scripts\python.exe tests\test_search_quality.py --report
-.\.venv\Scripts\python.exe tests\test_search_robustness.py --benchmark
+.\.venv\Scripts\python.exe tests\python\test_search_quality.py --report
+.\.venv\Scripts\python.exe tests\python\test_search_robustness.py --benchmark
 Push-Location tests
 ..\.venv\Scripts\python.exe -m unittest test_search test_search_device test_search_quality test_search_robustness test_moresic.Search test_moresic.Playlists.test_repair_keeps_the_position test_moresic.Playlists.test_songs_from_a_kept_queue_are_counted_and_replaced
 Pop-Location

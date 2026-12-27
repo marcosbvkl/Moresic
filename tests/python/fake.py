@@ -2,7 +2,7 @@
 
 Import this before anything from `moresic`: it points the app at a scratch folder.
 
-`python tests/fake.py` starts the whole app on http://localhost:8123 with the pretend account, for trying the
+`python tests/python/fake.py` starts the whole app on http://localhost:8123 with the pretend account, for trying the
 interface by hand. Search, home and playback are the real, signed-out YouTube Music there.
 """
 
@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace as NS
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 if not os.environ.get("MORESIC_HOME"):
     os.environ["MORESIC_HOME"] = tempfile.mkdtemp(prefix="moresic-test-")
     atexit.register(shutil.rmtree, os.environ["MORESIC_HOME"], ignore_errors=True)

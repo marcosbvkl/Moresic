@@ -4,12 +4,12 @@ The two evaluations measure different questions. Can the daily mix recover a lis
 
 ## Reproduce locally
 
-Run from the project root in PowerShell with the project dependencies installed. Use a fresh shell with `MORESIC_HOME` unset. The tests import `tests/fake.py` first to redirect application data to a temporary directory. They use synthetic metadata and local mock services. Each metrics script prints JSON and runs its regression assertions.
+Run from the project root in PowerShell with the project dependencies installed. Use a fresh shell with `MORESIC_HOME` unset. The tests import `tests/python/fake.py` first to redirect application data to a temporary directory. They use synthetic metadata and local mock services. Each metrics script prints JSON and runs its regression assertions.
 
 ```powershell
-.\.venv\Scripts\python.exe tests/test_discovery_metrics.py
-.\.venv\Scripts\python.exe tests/test_for_you_metrics.py
-.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe tests/python/test_discovery_metrics.py
+.\.venv\Scripts\python.exe tests/python/test_for_you_metrics.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests/python
 ```
 
 The browser fixture in `tests/ui/fixture.cjs` gives setup instructions for Playwright. It serves assets from disk, intercepts service requests and substitutes simulated player events. These checks cover interactions, late results, queue exclusions, profile changes, skips and listening history.

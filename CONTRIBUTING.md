@@ -44,13 +44,13 @@ On Windows x64 with Python installed, run the following from the repository root
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
 ```
 
-The build downloads compiler, WebView2 and NSIS tools into `build/tools` as needed. PyInstaller packages the Python service and the files in `static/`. The output is `dist/Moresic-Setup-5.1.0.exe`. The build script also accepts `-Only brain`, `-Only shell` and `-Only setup` for individual stages. Build both the service and shell before running the installer stage.
+The build downloads compiler, WebView2 and NSIS tools into `build/tools` as needed. PyInstaller packages the Python service and the files in `static/`. The output is `dist/Moresic-Setup-5.1.1.exe`. The build script also accepts `-Only brain`, `-Only shell` and `-Only setup` for individual stages. Build both the service and shell before running the installer stage.
 
 Three.js, fonts, models and posters are already bundled. See [artwork credits](docs/assets/ARTWORK.md) and [scene generation](docs/assets/SCENES.md) when changing those assets.
 
 ## Send a change
 
 - Keep each pull request focused and describe what changes for the listener.
-- Extend the relevant [Python](tests/) or [browser](tests/ui/) checks. Include results and, for visible changes, a screenshot using fictional data.
+- Extend the relevant [Python](tests/python/) or [browser](tests/ui/) checks. Include results and, for visible changes, a screenshot using fictional data.
 - Check keyboard navigation, a narrow window and both themes when changing the interface.
 - Update the [guide](docs/README.md) and [changelog](CHANGELOG.md) for user-facing changes. Keep generated installers and private files out of Git.

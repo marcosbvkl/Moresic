@@ -96,7 +96,28 @@ def index():
     return FileResponse(ROOT / "static" / "index.html")
 
 
-app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+class Assets(StaticFiles):
+    """Reads a whole file before the answer begins. Windows can refuse a read for a moment, for example while something
+    else checks the files of a fresh install. Halfway through an answer that cuts it short, and the page misses a part."""
+
+    async def get_response(self, path: str, scope: Any) -> Response:
+        found = await super().get_response(path, scope)
+        if not isinstance(found, FileResponse) or scope["method"] != "GET":
+            return found
+        body = await asyncio.to_thread(self.read, Path(found.path))
+        return Response(body, headers={k: v for k, v in found.headers.items() if k not in ("content-length", "accept-ranges")})
+
+    @staticmethod
+    def read(file: Path) -> bytes:
+        for pause in (0.05, 0.2, 0.8):
+            try:
+                return file.read_bytes()
+            except OSError:
+                time.sleep(pause)
+        return file.read_bytes()  # the reason lands in the log
+
+
+app.mount("/static", Assets(directory=ROOT / "static"), name="static")
 
 
 @app.get("/api/ping")

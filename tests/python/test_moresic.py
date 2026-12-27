@@ -1,6 +1,6 @@
 """python -m unittest discover tests
 
-Runs offline against a pretend account and a pretend OpenAI (tests/fake.py).
+Runs offline against a pretend account and a pretend OpenAI (tests/python/fake.py).
 """
 
 import json
@@ -24,7 +24,7 @@ from moresic.actions import ACTIONS, Context, run  # noqa: E402
 from moresic.core import DATA_DIR, ENV_FILE, HOME, ROOT, AppError, Cancelled, Settings, secret, set_secret, settings  # noqa: E402
 from moresic.youtube import entry, library, plan_moves, seen, track  # noqa: E402
 
-JS = {p.stem: p.read_text("utf-8") for p in (ROOT / "static" / "js").glob("*.js")}
+JS = {p.stem: p.read_text("utf-8") for p in (ROOT / "static" / "js").rglob("*.js")}
 
 
 def do(name, **args):
@@ -630,7 +630,7 @@ class Wiring(unittest.TestCase):
 
     def test_every_file_the_page_names_is_there(self):
         static = ROOT / "static"
-        for pattern in ("*.html", "css/*.css", "fonts/*.css", "js/*.js"):
+        for pattern in ("*.html", "css/*.css", "fonts/*.css", "js/*.js", "js/scenes/*.js"):
             pages = list(static.glob(pattern))
             self.assertTrue(pages, pattern)
             for page in pages:

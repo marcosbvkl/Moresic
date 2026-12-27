@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.1.1](https://github.com/marcosbvkl/Moresic/releases/tag/v5.1.1) · 2026-12-27
+
+### Home and Coast
+
+- Fixed Home and Coast staying on a still picture until the next start after one model or texture failed to load. Moresic asks for the file again, and opening the view retries a scene that failed.
+- The local service reads each interface file completely before it answers. A read that Windows refuses for a moment no longer cuts the file short, and a lasting failure is logged with its real cause.
+- Added the missing fourth column on the left side of the temple, matching the right side, and updated the day and night posters.
+
+### Project and verification
+
+- Grouped the 3D modules in [static/js/scenes](static/js/scenes/) and the Python tests in [tests/python](tests/python/), beside the browser tests in [tests/ui](tests/ui/).
+- Added checks for interface files that Windows briefly refuses to read, and for scenes that recover after lost requests. `tests/ui/now.cjs` accepts case names to run a part of the suite.
+
+[Compare 5.1.0 and 5.1.1](https://github.com/marcosbvkl/Moresic/compare/v5.1.0...v5.1.1)
+
 ## [5.1.0](https://github.com/marcosbvkl/Moresic/releases/tag/v5.1.0) · 2026-12-27
 
 ### Home and Coast

@@ -31,9 +31,9 @@ flowchart LR
 | Recommendations and stations | [recommendations.py](../moresic/recommendations.py), [for_you.py](../moresic/for_you.py), [stations.py](../moresic/stations.py) |
 | Settings and saved items | [core.py](../moresic/core.py), [collection.py](../moresic/collection.py) |
 | Optional AI DJ | [dj.js](../static/js/dj.js), [agent.py](../moresic/agent.py), [ai.py](../moresic/ai.py) |
-| Rendering and asset generation | [Scene guide](assets/SCENES.md), [asset tools](../tools/assets/), [artwork credits](assets/ARTWORK.md) |
+| 3D scenes and asset generation | [Scene modules](../static/js/scenes/), [scene guide](assets/SCENES.md), [asset tools](../tools/assets/), [artwork credits](assets/ARTWORK.md) |
 | Packaging | [Windows build](../tools/build.ps1), [NSIS installer](../tools/setup.nsi) |
-| Tests | [Python](../tests/), [browser](../tests/ui/), [offline server](../tests/offline_server.py), [test runner](../tools/verify.ps1) |
+| Tests | [Python](../tests/python/), [browser](../tests/ui/), [offline server](../tests/python/offline_server.py), [test runner](../tools/verify.ps1) |
 
 ## Following a history import
 
@@ -42,7 +42,7 @@ flowchart LR
 3. On confirmation, the service checks the profile and saved revision again. It writes the complete batch in one SQLite transaction. Cancellation drops the preview. [takeout.py](../moresic/takeout.py) handles the separate JSON path.
 4. [listening.py](../moresic/listening.py) reconciles the two imports with provider history and the local listening log. [listening.js](../static/js/listening.js) shows play counts, rankings and measured listening time.
 
-Start with [history tests](../tests/test_music_history.py), [dashboard checks](../tests/ui/listening.cjs) or the [end-to-end browser test](../tests/ui/integration.cjs) when changing this path.
+Start with [history tests](../tests/python/test_music_history.py), [dashboard checks](../tests/ui/listening.cjs) or the [end-to-end browser test](../tests/ui/integration.cjs) when changing this path.
 
 ## Evaluating search and discovery
 

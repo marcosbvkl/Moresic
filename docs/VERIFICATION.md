@@ -1,20 +1,29 @@
-# Moresic 5.1.0 verification
+# Moresic 5.1.1 verification
 
 The release was checked on Windows x64 with Python 3.14.6, Node 26.15.0 and headless Chromium 161.0.8219.4. The tests use fictional track metadata and isolated accounts. No personal Google export, live playback, paid DJ request or real account mutation was used for these checks.
 
 | Area | What passed |
 | --- | --- |
-| Python | 297 tests for search, recommendations, matching, library operations, profiles, listening history and related features |
+| Python | 300 tests for search, recommendations, matching, library operations, profiles, listening history, interface files and related features |
 | Browser | 12 suites covering search, playlist imports, discovery, playback state, listening, the library, panels, the app shell, acoustics and 3D views |
 | Integration | The real app served the interface, JSON endpoints, cache and SQLite data on loopback. Only the connected music provider and playback were simulated. |
 | Layout and accessibility | No findings from the automated overflow and selected axe checks on 21 routes at each of 320 × 700, 375 × 812, 1024 × 650 and 1440 × 900 |
-| Windows installer | Upgraded an isolated 5.0.0 installation to 5.1.0. All 162 frontend files matched the source byte for byte. The packaged service started with an empty profile and passed checks for access control, assets and history. |
+| Windows installer | Upgraded an isolated 5.1.0 installation to 5.1.1. All 162 frontend files matched the source byte for byte, with none left over from the previous layout. The packaged service started with an empty profile and passed checks for access control, assets and history. |
 
 These results do not establish full WCAG conformance, live service availability, or universal ranking accuracy. The [search report](benchmarks/SEARCH.md) and [recommendation report](benchmarks/RECOMMENDATIONS.md) describe the inputs and metrics.
 
+## Coast recovery
+
+In 5.1.0, one failed model or texture request left Coast on its still image until Moresic was restarted. The `recovery` case in the [WebGL test](../tests/ui/now.cjs) makes requests fail and requires the live scene to appear afterwards. [Three service tests](../tests/python/test_assets.py) cover a file that is briefly unreadable while it is being served.
+
+| One failed request | 5.1.0 | 5.1.1 |
+| --- | --- | --- |
+| Statue model | Stayed on the still image | Live after one retry |
+| Marble texture | Stayed on the still image | Live after one retry |
+
 ## Coast animation
 
-The [WebGL test](../tests/ui/now.cjs) advances the camera through eight frames at 34 ms intervals in an 806 × 308 view. It compares the shaded ceiling above the statue, checks a strip across the horizon and requires movement on the water. The same test reproduced both defects with the 5.0.0 assets.
+The [WebGL test](../tests/ui/now.cjs) advances the camera through eight frames at 34 ms intervals in an 806 × 308 view. It compares the shaded ceiling above the statue, checks a strip across the horizon and requires movement on the water. The same test reproduced both defects with the 5.0.0 assets. The figures below were recorded for the 5.1.0 release. The 5.1.1 build passed the same limits.
 
 | Measurement on a 0–255 scale | 5.0.0 | 5.1.0 |
 | --- | ---: | ---: |

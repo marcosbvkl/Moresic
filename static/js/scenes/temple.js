@@ -118,13 +118,18 @@ class Picture {
     if (shadows) this.gl.shadowMap.needsUpdate = true;
     this.dirty = true; requestPaint();
   }
-  prepare(done) {
-    this.ready=false;
-    done.then(()=>{
-      this.ready=true; this.invalidate(true);
-    }).catch(()=>{
-      this.failed=true; this.fallback(true);
-    });
+  prepare(load) {
+    // Kept so that opening a view again can recover a scene that failed.
+    this.attempt=()=>{
+      this.ready=this.failed=false;
+      load().then(()=>{
+        this.ready=true; this.invalidate(true);
+      }).catch(error=>{
+        console.warn("Could not load the scene",error);
+        this.failed=true; this.fallback(true);
+      });
+    };
+    this.attempt();
   }
   configure() {
     const settings=profile();
@@ -169,6 +174,7 @@ class Picture {
       this.sizes.observe(host); this.sight.observe(host);
       this.visible=true; this.last=0;
     }
+    if (this.failed) this.attempt();
     this.fallback(this.lost||this.failed);
     this.fit(); this.invalidate();
   }
@@ -300,7 +306,7 @@ function vista(p) {
   shrine.rotation.y=-.53;
   scene.add(shrine);
   const building=temple(shrine,false,p.compact);
-  p.prepare(building.ready);
+  p.prepare(()=>building.load(p.compact));
   p.detailChanged=lite=>building.detail(lite).then(()=>p.invalidate(true)).catch(()=>{});
   const {key,sky,rim}=sunlight(p,8.7,[.65,2,-1.5],[-10,8.7,3.8]);
   rim.position.set(5.36,2.16,-3.89);
@@ -349,7 +355,7 @@ function vista(p) {
 function facade(p) {
   const {scene,camera}=p;
   const building=temple(scene,true);
-  p.prepare(building.ready);
+  p.prepare(building.load);
   const {key,sky,rim}=sunlight(p,4.08,[0,1.95,0],[-3.6,6.56,6.5]);
   const lamp = new THREE.PointLight(0xffbf62,1,5.7,1.55);
   lamp.position.set(0,1.6,1.65); scene.add(lamp);
@@ -416,7 +422,8 @@ function portrait(p) {
       p.failed=true; p.fallback(true);
     }
   };
-  p.changePortrait(portraitOptions);
+  p.attempt=()=>{ p.failed=false; p.changePortrait(portraitOptions); };
+  p.attempt();
   p.detailChanged=()=>p.changePortrait(portraitOptions,true);
   p.apply=l=>{
     const night=look==="night";

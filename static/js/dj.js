@@ -1,5 +1,5 @@
 "use strict";
-/* The side panel: the DJ conversation, the queue, lyrics and related music. The marble bust above it is in temple.js. */
+/* The side panel: the DJ conversation, the queue, lyrics and related music. The marble bust above it is in scenes/temple.js. */
 
 const panel = { name: "dj" };
 function showPanel(name, reveal = true) {

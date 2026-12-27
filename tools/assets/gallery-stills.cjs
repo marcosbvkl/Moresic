@@ -13,7 +13,7 @@ const {launch,fixture,root} = require("../../tests/ui/fixture.cjs");
       HTMLCanvasElement.prototype.getContext=function(type,options) {
         return base.call(this,type,type==="webgl2"?{...options,preserveDrawingBuffer:true}:options);
       };
-      const {createExhibit}=await import("/static/js/exhibit.js");
+      const {createExhibit}=await import("/static/js/scenes/exhibit.js");
       const box=document.createElement("div");
       Object.assign(box.style,{position:"fixed",inset:"0 auto auto 0",height:"680px",width:"680px",zIndex:10000});
       document.body.append(box);

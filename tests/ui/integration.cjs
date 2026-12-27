@@ -8,7 +8,7 @@ const assert=require("node:assert/strict");
 
 async function main(){
   const py=process.env.MORESIC_TEST_PYTHON||path.join(root,".venv",process.platform==="win32"?"Scripts/python.exe":"bin/python");
-  const server=spawn(py,["tests/offline_server.py"],{cwd:root,stdio:["pipe","pipe","inherit"],windowsHide:true});
+  const server=spawn(py,["tests/python/offline_server.py"],{cwd:root,stdio:["pipe","pipe","inherit"],windowsHide:true});
   const lines=createInterface({input:server.stdout});
   const exited=once(server,"exit");
   let browser;

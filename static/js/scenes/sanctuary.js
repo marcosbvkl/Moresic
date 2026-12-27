@@ -51,24 +51,41 @@ function painted(width,height,draw) {
   return t;
 }
 
+// A single interrupted request used to leave the still poster in place until
+// the next start. Ask again a few times before giving up on a scene.
+async function persist(load) {
+  for(const pause of [250,1000,4000]) {
+    try { return await load(); }
+    catch { await new Promise(done=>setTimeout(done,pause)); }
+  }
+  return load();
+}
+
 // Poly Haven marble_01 and sandstone_blocks_04. ARM stores occlusion and
 // roughness in the red and green channels of a single linear texture.
 const stones=new Map();
 function quarry(name) {
   if(!stones.has(name)) {
-    const loader=new THREE.TextureLoader(),loaded=[];
+    const loader=new THREE.ImageLoader(),tiles=[];
+    let loading=null;
     function tile(suffix) {
-      let t;
-      loaded.push(new Promise((resolve,reject)=>{
-        t=loader.load("/static/stone/"+name+"-"+suffix+".jpg",resolve,undefined,reject);
-      }));
+      const t=new THREE.Texture();
       if(suffix==="diff")t.colorSpace=THREE.SRGBColorSpace;
       t.wrapS=t.wrapT=THREE.RepeatWrapping;
       t.anisotropy=4;
+      tiles.push(async()=>{
+        if(t.image)return;
+        t.image=await persist(()=>loader.loadAsync("/static/stone/"+name+"-"+suffix+".jpg"));
+        t.needsUpdate=true;
+      });
       return t;
     }
     const map=tile("diff"),normalMap=tile("nor"),arm=tile("arm");
-    stones.set(name,{maps:{map,normalMap,aoMap:arm,roughnessMap:arm},ready:Promise.all(loaded)});
+    // Both temples share the request. After a failure the next call fetches
+    // only the tiles that are still missing.
+    const load=()=>loading ||= Promise.all(tiles.map(fetch=>fetch()))
+      .catch(error=>{loading=null;throw error;});
+    stones.set(name,{maps:{map,normalMap,aoMap:arm,roughnessMap:arm},load});
   }
   return stones.get(name);
 }
@@ -109,7 +126,7 @@ const sources = {apollo:"apollo.glb",muse:"muse.glb",bust:"bust.gltf"};
 export function sculpture(model="bust",compact=false) {
   if (!Object.hasOwn(sources,model)) model="bust";
   const file=compact && model!=="bust" ? model+"-lite.glb" : sources[model];
-  if (!scans.has(file)) scans.set(file,new GLTFLoader().loadAsync("/static/models/"+file).then(({scene}) => {
+  if (!scans.has(file)) scans.set(file,persist(()=>new GLTFLoader().loadAsync("/static/models/"+file)).then(({scene}) => {
     const bounds = new THREE.Box3().setFromObject(scene);
     const scale = 1/bounds.getSize(point()).y;
     scene.scale.setScalar(scale);
@@ -541,16 +558,18 @@ export function temple(group,front,compact=false) {
   const mats = {white:stone(0xfffcf6),trim:stone(0xccbba7,.84,"sandstone"),
     blue:stone(0x17455b),gold:gilding()};
   const {white,trim,blue,gold} = mats;
-  const materials=Promise.all([quarry("marble").ready,quarry("sandstone").ready]);
+  const materials=()=>Promise.all([quarry("marble").load(),quarry("sandstone").load()]);
   const r = front?.165:.343, inner = front?2.431:1.47, outer=front?2.963:3.27;
   const half = outer+r*1.61, depth=front?.82:6.9;
   const bottom=front?0:.62, top=front?2.69:4.86;
   const work = new Carver(group);
   const places = [-outer,-inner,inner,outer].map(x=>[x,0]);
+  // Four columns along each side, counting the corner of the portico. The
+  // back of the temple stays open to the sea behind the figure. The last one
+  // on the left stands nearer, so its scroll never shows beside her face.
   if(!front) {
     for(const z of [-1.96,-3.92,-5.88]) places.push([outer,z]);
-    // Leave the centre of the distant colonnade open behind the figure.
-    places.push([-outer,-1.77],[-outer,-3.11]);
+    for(const z of [-1.96,-3.92,-5.15]) places.push([-outer,z]);
   }
   columns(work,mats,places,bottom,top,r);
   const z = front?.32:.562;
@@ -586,7 +605,7 @@ export function temple(group,front,compact=false) {
     }
     work.add(box,keyPattern(42),0,-.154,.581,half*2+.21,.096,.038);
     work.finish();
-    return {ready:materials,gold,title:inscription(group,half*2-.21,top+high*.47,z+.028,.314)};
+    return {load:materials,gold,title:inscription(group,half*2-.21,top+high*.47,z+.028,.314)};
   }
 
   work.add(box,keyPattern(28),0,top+high*.51,z+.022,half*2,.265,.025);
@@ -616,13 +635,12 @@ export function temple(group,front,compact=false) {
       if(tag===version) { muse.clear(); muse.add(model); leaves.setDetail(lite); }
     });
   }
-  const figure=detail(compact);
   const cloth = [-1,1].map(s=>standard(group,s*(outer+inner)/2,top,1.071,3.16));
   const fires = braziers(group,work,mats);
   work.finish();
   const landing=[point(-6.09,-2.185,4.79),point(6.21,-2.185,4.82),point(6.21,-2.185,-7.23)]
     .map(p=>group.localToWorld(p));
-  return {ready:Promise.all([materials,figure]),gold,landing,detail,
+  return {load:lite=>Promise.all([materials(),detail(lite)]),gold,landing,detail,
     move(t,f) {fires(t,f);leaves.move(t);cloth.forEach(drape=>drape(t));}};
 }
 

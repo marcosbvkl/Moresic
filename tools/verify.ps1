@@ -31,7 +31,7 @@ try {
         throw "Set up the Python environment as described in CONTRIBUTING.md."
     }
     if ($Suite -in "all", "python") {
-        Invoke-MoresicCheck $python @("-m", "unittest", "discover", "-s", "tests", "-b")
+        Invoke-MoresicCheck $python @("-m", "unittest", "discover", "-s", "tests/python", "-b")
     }
     if ($Suite -in "all", "browser") {
         $env:MORESIC_TEST_SCENES = "1"

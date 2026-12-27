@@ -216,6 +216,35 @@ async function coast(browser) {
   });
 }
 
+// One lost request used to leave the still poster in place until a restart.
+// A longer interruption shows the poster, and opening Coast again recovers.
+async function recovery(browser) {
+  await scenario(browser,{hash:"#/library",guest:true,player:false},async({page})=>{
+    const asked={};
+    let offline=true;
+    await page.route(/\/(muse-lite\.glb|marble-nor\.jpg|sandstone-diff\.jpg)$/,route=>{
+      const name=route.request().url().split("/").at(-1);
+      asked[name]=(asked[name]||0)+1;
+      const lost=name==="sandstone-diff.jpg" ? offline : asked[name]===1;
+      return lost ? route.abort("connectionreset") : route.fallback();
+    });
+    await page.evaluate(()=>{
+      const host=document.createElement("div");
+      host.id="coast-test";
+      host.style.cssText="position:fixed;top:0;left:0;width:560px;height:220px";
+      document.body.append(host);
+      window.temple.set({hour:15.6,quality:"low",scenery:"still"});
+      window.temple.home(host,{centered:true});
+    });
+    await page.locator("#coast-test[data-fallback]").waitFor({state:"attached",timeout:40000});
+    assert.deepEqual(asked,{"muse-lite.glb":2,"marble-nor.jpg":2,"sandstone-diff.jpg":4});
+    offline=false;
+    await page.evaluate(()=>window.temple.home($("coast-test"),{centered:true}));
+    await page.locator("#coast-test:not([data-fallback]) canvas.ready").waitFor({timeout:40000});
+    assert.deepEqual(asked,{"muse-lite.glb":2,"marble-nor.jpg":2,"sandstone-diff.jpg":5});
+  });
+}
+
 // Optional real WebGL regression. Releasing the GPU context alone can leave a
 // gallery renderer referenced by the disposal listeners on shared geometries.
 async function renderers(browser) {
@@ -289,8 +318,14 @@ async function renderers(browser) {
   const browser=await launch();
   try {
     const cases=[modes,focus,phone,empty,posters];
-    if(process.env.MORESIC_TEST_SCENES==="1")cases.push(coast,renderers);
-    for(const run of cases) {await run(browser);console.log(run.name+" passed");}
+    if(process.env.MORESIC_TEST_SCENES==="1")cases.push(coast,recovery,renderers);
+    // Name cases on the command line to run a part of the suite.
+    const names=process.argv.slice(2);
+    for(const name of names)assert.ok(cases.some(run=>run.name===name),"Unknown case "+name);
+    for(const run of cases) {
+      if(names.length && !names.includes(run.name))continue;
+      await run(browser);console.log(run.name+" passed");
+    }
   } finally {
     await browser.close();
   }
