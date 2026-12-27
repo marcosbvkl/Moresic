@@ -14,15 +14,15 @@ High, Auto, Balanced and Power saver target up to 60, 30, 30 and 20 fps respecti
 
 ## Regeneration
 
-Run from the project root. Existing full scans are sufficient for normal regeneration. To decode replacement museum GLBs, stage `apollo-cma.glb` and `terpsichore.glb` in `build/art`, install `@gltf-transform/core@4`, `@gltf-transform/extensions@4` and `draco3dgltf` under `build/qa`, then run `node tools/sculptures.mjs`.
+Run from the project root. Existing full scans are sufficient for normal regeneration. To decode replacement museum GLBs, stage `apollo-cma.glb` and `terpsichore.glb` in `build/art`, install `@gltf-transform/core@4`, `@gltf-transform/extensions@4` and `draco3dgltf` under `build/qa`, then run `node tools/assets/sculptures.mjs`.
 
 ```sh
 python -m pip install --target build/qa/geometry meshoptimizer==0.2.30a0 numpy Pillow
-python tools/sculpture_lod.py
+python tools/assets/sculpture_lod.py
 npm install --prefix build/qa playwright
 node build/qa/node_modules/playwright/cli.js install chromium --only-shell
-node tools/scene-stills.cjs
-node tools/gallery-stills.cjs
+node tools/assets/scene-stills.cjs
+node tools/assets/gallery-stills.cjs
 ```
 
 The Python step welds seams and simplifies Apollo to 13,500 triangles and Muse to 16,500. Poster generation overwrites the corresponding local WebPs. Pass scene names such as `vista sanctuary` to `scene-stills.cjs` for a subset. Browser and driver differences can affect pixels.

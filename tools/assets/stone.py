@@ -1,4 +1,4 @@
-"""Quarry: makes the seamless marble textures in static/stone. Run once: python tools/stone.py
+"""Quarry: makes the seamless marble textures in static/stone. Run once: python tools/assets/stone.py
 
 Veins are ridged noise bent by more noise, which is roughly how real veins form: cracks, folded, then filled.
 Every noise layer repeats exactly, so the pictures tile without a seam.
@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parent.parent / "static" / "stone"
+OUT = Path(__file__).resolve().parents[2] / "static" / "stone"
 N = 1024
 Y, X = np.mgrid[0:N, 0:N] / N
 

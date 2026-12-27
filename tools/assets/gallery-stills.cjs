@@ -2,7 +2,7 @@
 // gallery. In the test fixture all media and external requests are disabled.
 const fs = require("node:fs");
 const path = require("node:path");
-const {launch,fixture,root} = require("../tests/ui/fixture.cjs");
+const {launch,fixture,root} = require("../../tests/ui/fixture.cjs");
 
 (async()=>{
   const browser=await launch();

@@ -1,11 +1,11 @@
 /* Copies three.js and the fonts into static, so the app never loads anything from a CDN. After changing versions:
      npm install --prefix build/vendor three@0.188.0 @fontsource/cinzel@6.0.0 @fontsource/alegreya-sans@6.0.0 @fontsource/cormorant@6.0.0 @fontsource-variable/dm-sans@6.0.0
-     node tools/vendor.mjs */
+     node tools/assets/vendor.mjs */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), ".."), mods = join(root, "build", "vendor", "node_modules"), out = join(root, "static");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", ".."), mods = join(root, "build", "vendor", "node_modules"), out = join(root, "static");
 const put = (from, to) => { mkdirSync(dirname(join(out, to)), { recursive: true }); copyFileSync(join(mods, from), join(out, to)); };
 
 put("three/build/three.module.js", "vendor/three.module.js");
@@ -23,7 +23,7 @@ const FONTS = [
   ["Alegreya Sans", "alegreya-sans", [400], ["italic"], ["latin", "latin-ext", "greek", "cyrillic"]],
   ["Cormorant", "cormorant", [500, 600], ["normal", "italic"], ["latin", "latin-ext", "cyrillic"]],
 ];
-let css = "/* Made by tools/vendor.mjs */\n";
+let css = "/* Made by tools/assets/vendor.mjs */\n";
 for (const [family, pack, weights, styles, scripts] of FONTS) for (const weight of weights) for (const style of styles) {
   const sheet = readFileSync(join(mods, "@fontsource", pack, `${weight}${style === "italic" ? "-italic" : ""}.css`), "utf8");
   for (const script of scripts) {

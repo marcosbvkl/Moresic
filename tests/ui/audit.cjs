@@ -8,7 +8,11 @@ const {launch,fixture,root}=require("./fixture.cjs");
   const [width,height]=size.split("x").map(Number), night=!!process.env.MORESIC_AUDIT_NIGHT;
   const browser=await launch();
   const checks=process.argv.slice(3);
-  if(!checks.length)checks.push("home","explore","new","moods","station/focus","charts","mix","search/test","library/playlists","playlist/PL0","album/a","artist/a","now","saved","stats","sound","gallery","tools","settings","setup");
+  if(!checks.length)checks.push(
+    "home","explore","new","moods","station/focus","charts","mix","search/test",
+    "library/playlists","library/history","playlist/PL0","album/a","artist/a",
+    "now","saved","stats","sound","gallery","tools","settings","setup"
+  );
   let issues=0;
   try{
     const {page,errors}=await fixture(browser,{width,height,night,player:true,guest:!!process.env.MORESIC_AUDIT_GUEST});

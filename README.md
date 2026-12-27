@@ -1,89 +1,53 @@
-# Moresic
+<p align="center">
+  <img src="shell/icons/icon.png" width="84" height="84" alt="">
+</p>
+<h1 align="center">Moresic</h1>
+<p align="center">A YouTube Music player for Windows with personal mixes, listening stats and a 3D turntable.</p>
 
-A Windows music player for YouTube Music, with personalized discovery, an interactive turntable and a marble player bar. The app combines a WebView2 desktop shell, a local Python service and a Three.js interface.
+<p align="center">
+  <strong><a href="https://github.com/marcosbvkl/Moresic/releases/download/v5.0.0/Moresic-Setup-5.0.0.exe">Download for Windows x64</a></strong>
+  · <a href="https://github.com/marcosbvkl/Moresic/releases/tag/v5.0.0">Release notes</a>
+  · <a href="docs/README.md">User guide</a>
+  · <a href="CONTRIBUTING.md">Build and contribute</a>
+</p>
 
-![Moresic at golden hour, showing a seaside temple, six listening moods and the marble player](docs/previews/home.png)
+![Moresic showing a daily mix at golden hour, six mood stations and the marble player](docs/previews/home.png)
 
 ## Start listening
 
-For a Windows x64 installer, run `Moresic-Setup-5.0.0.exe` if supplied separately, or [build it from source](#build-the-windows-app). Open **Settings** to sign in to YouTube Music. Public browsing works without signing in. Playback requires an internet connection and depends on availability, region and embedding permissions.
+1. Run [Moresic-Setup-5.0.0.exe](https://github.com/marcosbvkl/Moresic/releases/download/v5.0.0/Moresic-Setup-5.0.0.exe). The installer keeps your existing Moresic profile when you upgrade.
+2. Open **Settings** to connect YouTube Music, or browse the public catalogue while signed out.
+3. Start a **Daily mix**, search for a song, or open **Discover** to try a new artist.
 
-To try the interface from this folder, install Python 3.11 or newer and open **Moresic Source.bat**. It sets up a virtual environment on first run. The browser version has no native audio room, taskbar controls or embedded desktop login. **Moresic.bat** opens an existing installed copy first.
+Playback needs an internet connection and depends on the region and embedding permissions for each track. The AI DJ is optional and uses your own OpenAI API key.
 
-### Find a song
+## New in 5.0
 
-- **Discover** starts with songs you've chosen. Follow one song, explore new artists or switch to music in your library. Open **Why this song?** to see which favorites, playlists or song radios led to a pick. Use **More like this** or hide a song or artist to tune future picks.
-- **Daily mix** offers Favorites, Balanced and Discovery modes. Pick the length, prefer clean tracks or skip music already in your queue. Blend two to four songs for a more specific mix. Six mood stations each have three styles.
-- **Search** matches song, artist and album names together. Try `artist:"Casa Azul" title:"Céu"`, `in:"Road trip" is:unplayed` or `is:bookmark is:later`. Device filters search local data. Catalogue results depend on which candidates the service returns.
-- **Playlist import** accepts text, links and playlist files. Review uncertain matches before creating a playlist. Listening history has its own importer described below.
+**Import recent listening history in one batch.** Go to **Listening stats → Import history → Import all plays**. Moresic finds songs, skips videos and podcasts, and handles repeat imports. No Google Takeout download or individual song selection is required.
 
-![Discover with a personalized song, matching reasons and filters for unfamiliar artists](docs/previews/discover.png)
+The available history may cover only part of your listening. Counts are estimates because [YouTube and YouTube Music share activity](https://support.google.com/youtubemusic/answer/13407991?hl=en). Only Moresic measures listening time.
 
-### Include previous YouTube Music plays
+[How history works](docs/README.md#listening-history) · [What changed](CHANGELOG.md) · [SHA-256 checksums](https://github.com/marcosbvkl/Moresic/releases/download/v5.0.0/SHA256SUMS.txt)
 
-1. Sign in to YouTube Music in **Settings**.
-2. Open **Listening stats → Import history** or **Library → History → Import to stats**. Moresic scans the available history and shows how many plays are new, already saved or skipped.
-3. Choose **Import all plays** to save the batch on this device. No Google Takeout download or song selection is required.
+## Explore the player
 
-[Preview the import](docs/previews/history-import.png) · [View the listening dashboard](docs/previews/listening.png)
-
-**What the numbers mean.** The connected account provides [recent history](https://ytmusicapi.readthedocs.io/en/stable/reference/library.html#ytmusicapi.YTMusic.get_history). The available range varies and may cover only part of your listening. Moresic identifies audio tracks from the content type or, when it is missing, song or album credits. It skips videos, podcasts, unavailable items and entries explicitly marked as regular YouTube. [YouTube and YouTube Music share activity](https://support.google.com/youtubemusic/answer/13407991?hl=en), so even a song in this list may have played on regular YouTube. The dashboard labels account imports as **estimated**.
-
-**Adding more plays.** Open **Manage history** to scan again. Moresic compares each play with saved occurrences of that song and preserves repeats. A day or broad date group is less precise than an exact time, so some matches are approximate. **Combined** reconciles overlaps with local plays individually. Plays without an exact date count only in **All time** rankings. Only playback in Moresic adds listening time.
-
-**Optional JSON import.** For older plays with explicit source information, choose **JSON file** in the same dialog. Use an extracted `watch-history.json` file up to 128 MiB from [Google Takeout](https://takeout.google.com/) for the same account. The file importer requires a YouTube Music activity header, a `music.youtube.com/watch` link, a valid timestamp and a supported English or Portuguese watch label. Automatic refresh also requires explicit source information. Only the bulk account import adds estimates.
-
-**Manage history → Remove from device** clears the selected import for the current profile. Account imports and JSON imports can be removed separately. Your YouTube account and local Moresic listening log stay intact.
-
-### Make it yours
-
-The original marble finish, Greek-key progress bar and gold controls are the defaults. Choose **Studio** or switch just the player bar. Open the [sculpture gallery](docs/previews/gallery.png) through the DJ portrait to change the sculpture, headphones and lighting. Choose moving scenes, stills or posters. The interface also follows the reduced-motion preference.
-
-**Now playing** has Deck, Temple, Coast and Lyrics views. Save queues and moments, loop a passage or set a sleep timer. The layout adapts to [narrow screens](docs/previews/mobile.png).
-
-![Now playing with the turntable in night mode](docs/previews/deck.png)
-
-| Keys | Action |
+| Discover | Listening stats |
 | --- | --- |
-| Ctrl + K or / | Search |
-| Ctrl + J | Quick actions |
-| Space | Play or pause |
-| Shift + Left / Right | Previous or next |
-| B / Shift + B | Bookmark a moment or save for later |
-| N / Q / Y | Now playing, queue or lyrics |
-| Ctrl + Shift + F | Toggle focus mode |
-| ? | All keyboard shortcuts |
+| [![Recommendations with an explanation for each choice](docs/previews/discover.png)](docs/previews/discover.png) | [![Listening trends and artist rankings](docs/previews/listening.png)](docs/previews/listening.png) |
+| Follow a song into a new station and see why each track was picked. | Compare plays from Moresic and YouTube Music by day, artist or song. |
+| **Now playing** | **Sculpture gallery** |
+| [![The turntable in night mode](docs/previews/deck.png)](docs/previews/deck.png) | [![Sculpture and lighting options](docs/previews/gallery.png)](docs/previews/gallery.png) |
+| Switch between the deck, a coastal view, a temple and lyrics. | Choose the DJ portrait, headphones and lighting. |
 
-## Data and connected services
+## Project guide
 
-Desktop data lives under `%APPDATA%\Moresic`. Source runs use the project folder unless `MORESIC_HOME` is set. Keep the sign-in, browser profile, local databases, Google exports and `.env` private. The repository excludes these files.
+| Looking for | Start here |
+| --- | --- |
+| Search filters, history, shortcuts and data storage | [User guide](docs/README.md) |
+| Running the source, testing or packaging Windows builds | [Contributing](CONTRIBUTING.md) |
+| Code layout and how the player works | [Architecture](docs/ARCHITECTURE.md) |
+| Release checks and evaluation results | [Verification](docs/VERIFICATION.md) · [Search](docs/benchmarks/SEARCH.md) · [Recommendations](docs/benchmarks/RECOMMENDATIONS.md) |
+| Models, fonts, artwork and rendering | [Credits](docs/assets/ARTWORK.md) · [Scenes](docs/assets/SCENES.md) |
+| Reporting a bug or proposing a feature | [Open an issue](https://github.com/marcosbvkl/Moresic/issues/new/choose) |
 
-Moresic contacts YouTube Music for account actions, catalogue data and playback. Settings control whether Moresic reports plays to YouTube Music. The optional AI DJ uses an OpenAI API key supplied in Settings. DJ requests and the relevant context for requested actions are sent to that service. Core search and recommendation scoring run locally without an AI key. The repo includes no songs or personal listening data.
-
-## Build the Windows app
-
-Use PowerShell on Windows x64 with Python installed. The build downloads its compiler, WebView2 tooling and installer tools as needed. Frontend assets are already bundled.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
-```
-
-The installer appears under `dist`. See [scene generation](tools/SCENES.md) and [artwork provenance](tools/ARTWORK.md) for optional asset workflows.
-
-## Verify a checkout
-
-These commands use synthetic accounts and a simulated player. Start from the repository root. Tests use a temporary data directory, so leave `MORESIC_HOME` unset.
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -b
-
-npm install --prefix build/qa playwright @axe-core/playwright
-node build/qa/node_modules/playwright/cli.js install chromium --only-shell
-node tests/ui/integration.cjs
-node tests/ui/listening.cjs
-node tests/ui/audit.cjs 1440x900
-```
-
-[Verification notes](docs/VERIFICATION.md) cover the offline test matrix. The [search benchmarks](tests/SEARCH.md) and [recommendation benchmarks](tests/RECOMMENDATIONS.md) document the evaluation datasets and remaining limitations. Screenshots use a fictional account.
+Screenshots use a fictional account. Moresic is an independent project. The repository contains no songs or personal listening records.

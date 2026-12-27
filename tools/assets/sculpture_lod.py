@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "static" / "models"
 sys.path.insert(0, str(ROOT / "build" / "qa" / "geometry"))
 

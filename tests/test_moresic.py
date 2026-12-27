@@ -629,10 +629,17 @@ class Wiring(unittest.TestCase):
             self.assertIn(f'case "{name}"', self.SHELL)
 
     def test_every_file_the_page_names_is_there(self):
-        for page in ("index.html", "mini.html", "room.html", "style.css", "fonts/fonts.css", "js/temple.js", "js/desktop.js"):
-            text = (ROOT / "static" / page).read_text("utf-8")
-            for name in set(re.findall(r"/static/([\w./-]+\.\w+)", text)):
-                self.assertTrue((ROOT / "static" / name).is_file(), f"{page} names {name}")
+        static = ROOT / "static"
+        for pattern in ("*.html", "css/*.css", "fonts/*.css", "js/*.js"):
+            pages = list(static.glob(pattern))
+            self.assertTrue(pages, pattern)
+            for page in pages:
+                text = page.read_text("utf-8")
+                for name in set(re.findall(r"/static/([\w./-]+\.\w+)", text)):
+                    self.assertTrue((static / name).is_file(), f"{page} names {name}")
+                if page.suffix == ".css":
+                    for font in re.findall(r"url\(['\"]?([\w./-]+\.woff2)", text):
+                        self.assertTrue((page.parent / font).is_file(), f"{page} names {font}")
 
     def test_every_player_tool_exists_in_the_page(self):
         source = (ROOT / "moresic" / "actions.py").read_text("utf-8")

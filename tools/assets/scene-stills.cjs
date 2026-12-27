@@ -2,7 +2,7 @@
 // third-party requests, substitutes player events and never starts playback.
 const fs = require("node:fs");
 const path = require("node:path");
-const {fixture,launch,root} = require("../tests/ui/fixture.cjs");
+const {fixture,launch,root} = require("../../tests/ui/fixture.cjs");
 
 const jobs=[];
 const times=[["dawn",6.5],["noon",12],["gold",17.5],["night",22]];

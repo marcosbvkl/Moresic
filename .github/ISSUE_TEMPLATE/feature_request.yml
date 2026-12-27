@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a change to the listening experience or the project.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and what gets in your way. Please use fictional examples.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How would you like Moresic to handle it?
+      description: A short example of the desired result is helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Other approaches you have tried
+      description: Share alternatives or constraints if relevant. Leave out personal account data.

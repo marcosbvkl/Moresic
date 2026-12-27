@@ -7,10 +7,10 @@ The release was checked on Windows x64 with Python 3.14.6, Node 26.15.0 and head
 | Python | 297 tests for search, recommendations, matching, library operations, profiles, listening history and related features |
 | Browser | 12 suites covering search, playlist imports, discovery, playback state, listening, the library, panels, the app shell, acoustics and 3D views |
 | Integration | The real app served the interface, JSON endpoints, cache and SQLite data on loopback. Only the connected music provider and playback were simulated. |
-| Layout and accessibility | No findings from the automated overflow and selected axe checks on 20 routes at each of 320 × 700, 375 × 812, 1024 × 650 and 1440 × 900 |
+| Layout and accessibility | No findings from the automated overflow and selected axe checks on 21 routes at each of 320 × 700, 375 × 812, 1024 × 650 and 1440 × 900 |
 | Windows installer | The isolated installation had 161 frontend files identical to the source. The packaged service started with an empty profile and passed checks for access control, assets and history. |
 
-These results do not establish full WCAG conformance, live service availability, or universal ranking accuracy. The [search report](../tests/SEARCH.md) and [recommendation report](../tests/RECOMMENDATIONS.md) describe the inputs and metrics.
+These results do not establish full WCAG conformance, live service availability, or universal ranking accuracy. The [search report](benchmarks/SEARCH.md) and [recommendation report](benchmarks/RECOMMENDATIONS.md) describe the inputs and metrics.
 
 ## History regression cases
 
@@ -23,7 +23,7 @@ These results do not establish full WCAG conformance, live service availability,
 
 ## Run the browser suite
 
-After the [checkout setup](../README.md#verify-a-checkout), run in PowerShell. Set `MORESIC_TEST_BROWSER` to the full path of a Chromium-compatible executable to use that browser.
+After the [checkout setup](../CONTRIBUTING.md#run-checks), run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1` for the full matrix. To run the browser checks individually, use the following commands in a fresh PowerShell session. Set `MORESIC_TEST_BROWSER` to the full path of a Chromium-compatible executable to use that browser.
 
 ```powershell
 $env:MORESIC_TEST_SCENES = '1'

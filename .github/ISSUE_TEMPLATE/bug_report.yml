@@ -1,0 +1,42 @@
+name: Bug report
+description: Report something that did not work as expected in Moresic.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use example songs and remove identifying information from screenshots.
+        Keep account data, cookies, keys, history exports and raw logs private.
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment
+      description: Include your Moresic version, operating system and whether you used the desktop app or a browser.
+      placeholder: Moresic 5.0.0, Windows 11, desktop
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options:
+        - Installation or startup
+        - Sign-in or account
+        - Search or discovery
+        - Library or playlists
+        - Listening stats or history import
+        - Playback, queue or audio
+        - Appearance or 3D scenes
+        - AI DJ
+        - Other
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you click or type before the problem occurred?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: What did you expect, and what happened instead? Include any short, redacted error message.
+    validations:
+      required: true

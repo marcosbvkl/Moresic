@@ -1,10 +1,10 @@
-"""Makes shell/icons: a gilded temple on a slab of marble, and the small buttons of the taskbar. Run once: python tools/icons.py"""
+"""Makes shell/icons: a gilded temple on a slab of marble, and the small buttons of the taskbar. Run once: python tools/assets/icons.py"""
 
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "shell" / "icons"
 OUT.mkdir(exist_ok=True)
 S = 1024
