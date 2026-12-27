@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Only test     build\test\Moresic.exe: always silent, and takes test scripts (shell\Test.cs)
 param([ValidateSet("all", "brain", "shell", "setup", "test")][string]$Only = "all")
 $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
-$root = Split-Path $PSScriptRoot; $version = "4.0.0"; $get = "$root\build\tools"
+$root = Split-Path $PSScriptRoot; $version = "5.0.0"; $get = "$root\build\tools"
 Push-Location $root
 
 # Build tools come from their makers' own servers, in fixed versions, and stay in build\tools.

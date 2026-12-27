@@ -1771,7 +1771,7 @@ def report_play(ctx, video_id, profile=""):
 @action("Listening across Moresic and available YouTube Music history. Only Moresic measures listening time. "
         "Undated plays count toward all-time rankings only. Includes trends, streaks, top songs and artists.",
         days=_i("Local calendar days including today. Default 30, 0 for everything"),
-        source=_s("Where to count plays. YouTube includes imported Takeout history.", "all", "youtube", "local"),
+        source=_s("Where to count plays. YouTube includes estimated account plays and verified file imports.", "all", "youtube", "local"),
         refresh=_b("Refresh YouTube Music history"), cached_only=_b("Skip the online check"),
         profile=_s("Current device profile, if known"))
 def get_listening_stats(ctx, days=30, source="all", refresh=False, cached_only=False, profile=""):

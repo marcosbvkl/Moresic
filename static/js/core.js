@@ -189,6 +189,7 @@ dialog.addEventListener("pointerdown", e => { if (e.target === dialog) finish(nu
 function ask({ title, body = "", yes = "OK", no = "Cancel", bad = false, wide = false, ready, submit }) {
   if (settle) finish(null);
   dialog.className = "dialog" + (wide ? " wide" : "");
+  dialog.setAttribute("aria-label", title);
   dialog.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${body}<p class="err warn" role="alert"></p><div class="row">${yes ? `<button class="btn ${bad ? "danger" : "flood"}" value="yes">${esc(yes)}</button>` : ""}${no ? `<button type="button" class="btn quiet" data-no>${esc(no)}</button>` : ""}</div></form>`;
   const form = dialog.querySelector("form");
   form.onsubmit = async e => {
@@ -196,7 +197,11 @@ function ask({ title, body = "", yes = "OK", no = "Cancel", bad = false, wide = 
     const values = Object.fromEntries(new FormData(form)), button = form.querySelector('[value="yes"]');
     if (!submit) return finish(Object.keys(values).length ? values : true);
     if (button) button.disabled = true;
-    try { finish(await submit(values) ?? true); }
+    try {
+      const result = await submit(values);
+      // A slow response must never close a newer dialog.
+      if (form.isConnected && dialog.open) finish(result ?? true);
+    }
     catch (err) { const el = form.querySelector(".err"); if (el) el.textContent = err.message; if (button) button.disabled = false; }
   };
   form.querySelector("[data-no]")?.addEventListener("click", () => finish(null));

@@ -80,6 +80,8 @@ def main():
         library.tracks(saved)
         with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as incoming:
             incoming.bind(("127.0.0.1",0))
+            # Queue early browser connections before advertising this port.
+            incoming.listen(128)
             config=uvicorn.Config(server.app,log_level="warning",access_log=False,ws="none",timeout_graceful_shutdown=5)
             session=uvicorn.Server(config)
             def shutdown():

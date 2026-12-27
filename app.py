@@ -135,6 +135,27 @@ def change_collection(body: collection.Change):
     return collection.change(library.account_key, body)
 
 
+class HistoryPreview(BaseModel):
+    model_config = {"extra": "forbid"}
+    preview: str = Field(pattern="^[a-f0-9]{32}$")
+
+
+@app.post("/api/listening/preview")
+def preview_history(profile: str):
+    return JSONResponse(music_history.preview_account(profile), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/listening/cancel")
+def cancel_history(profile: str, body: HistoryPreview):
+    music_history.cancel_preview(profile, body.preview)
+    return {"ok": True}
+
+
+@app.post("/api/listening/account")
+def import_account_history(profile: str, body: HistoryPreview):
+    return music_history.import_account(profile, body.preview)
+
+
 @app.post("/api/listening/import")
 async def import_history(request: Request, profile: str):
     """A local JSON file. Never send its raw contents to a provider or store it on disk."""
@@ -152,8 +173,8 @@ async def import_history(request: Request, profile: str):
 
 
 @app.post("/api/listening/clear")
-def clear_imported_history(profile: str):
-    return music_history.clear_archive(profile)
+def clear_imported_history(profile: str, source: str = "takeout"):
+    return music_history.clear_archive(profile, source)
 
 
 # ---- actions ------------------------------------------------------------------

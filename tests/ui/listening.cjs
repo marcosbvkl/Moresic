@@ -40,12 +40,12 @@ async function fits(page) {
   assert.deepEqual(overflow,[]);
 }
 
-async function accessible(page) {
+async function accessible(page,selector=".listening-page") {
   await page.addScriptTag({path:path.join(root,"build","qa","node_modules","axe-core","axe.min.js")});
-  const issues=await page.evaluate(async()=>{
-    const result=await axe.run(".listening-page",{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21aa"]}});
+  const issues=await page.evaluate(async selector=>{
+    const result=await axe.run(selector,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21aa"]}});
     return result.violations.map(v=>[v.id,v.nodes.slice(0,4).map(n=>[n.target,n.failureSummary])]);
-  });
+  },selector);
   assert.deepEqual(issues,[]);
 }
 
@@ -142,8 +142,59 @@ async function empty(browser) {
   } finally { await context.close(); }
 }
 
+async function bulkImportStates(browser) {
+  const fail=["preview"];
+  let result={preview:"",plays:0,songs:0,duplicates:0,skipped:0,undated:0};
+  const {page,context,errors,requests}=await fixture(browser,{hash:"#/stats/30",fail,override:(name,args)=>{
+    if(name==="preview") return result;
+    if(name!=="get_listening_stats") return;
+    const data=stats(args.days);
+    return {...data,source:"all",coverage:{local:data.plays,external:0,measured:data.plays},
+      sync:{state:"ready",unverified:84,account:0,archive:0}};
+  }});
+  try {
+    const get=selector=>page.locator(selector);
+    const save=get('#dialog [value=yes]'), retry=get("#history-reload"), dialog=get("#dialog");
+    await get("#listen-manage").click();
+    await get("#history-result").getByText(/offline/).waitFor();
+    assert.ok(await save.isDisabled());
+    await get('#dialog [data-source=takeout]').click();
+    assert.ok(await get('#dialog input[type=file]').isEnabled());
+    await get('#dialog [data-source=account]').click();
+    fail.pop();
+    await retry.click();
+    await get("#history-result").getByText(/returned no history/).waitFor();
+    assert.ok(await save.isDisabled());
+    result.skipped=84;
+    await retry.click();
+    await get("#history-result").getByText(/No eligible songs/).waitFor();
+    assert.ok(await save.isDisabled());
+    result={...result,preview:"b".repeat(32),plays:623,songs:387,skipped:32};
+    await retry.click();
+    await get(".history-summary").getByText("623 new plays").waitFor();
+    assert.ok(await save.isEnabled());
+    await screenshot(page,"import-first");
+    fail.push("account");
+    await save.click();
+    await get("#dialog .err").getByText(/offline/).waitFor();
+    assert.ok(await retry.isEnabled());
+    assert.ok(await save.isEnabled());
+    assert.deepEqual(requests.filter(r=>r.name==="account").map(r=>r.args),[{preview:result.preview}]);
+    const cancelled=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/listening/cancel");
+    await page.evaluate(()=>{
+      state.status.profile="another";
+      document.dispatchEvent(new CustomEvent("recommendationchange",{detail:{signal:"profile"}}));
+    });
+    await dialog.waitFor({state:"hidden"});
+    assert.equal((await cancelled).request().postDataJSON().preview,result.preview);
+    assert.equal(await get(".history-options").count(),0);
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();}
+}
+
 async function externalHistory(browser) {
   const {page,context,errors,requests}=await fixture(browser,{hash:"#/stats/30",player:true,override:(name,args)=>{
+    if(name==="preview") return {preview:"a".repeat(32),plays:12458,songs:3650,undated:236,duplicates:9,skipped:100};
     if(name!=="get_listening_stats") return;
     const data=stats(args.days), source=args.source||"all";
     const local=source==="local"?data.plays:source==="youtube"?0:52;
@@ -156,7 +207,7 @@ async function externalHistory(browser) {
     }
     return {...data,source,rank_by:external?"plays":"seconds",
       coverage:{local,external,exact:data.plays,dated:data.plays,measured:local,overlap:source==="all"?3:0},
-      sync:{remote:0,state:"ready",observed:1798306000,unverified:72,archive:874,matched:0}};
+      sync:{remote:0,state:"ready",observed:1798306000,unverified:72,account:9,archive:874,matched:0}};
   }});
   try {
     const get=selector=>page.locator(selector);
@@ -178,18 +229,40 @@ async function externalHistory(browser) {
     assert.equal(await get("#listen-rows .track .al").first().textContent(),"Dec 27, 2026");
     await get('.listen-ranges a[href="#/stats/7/youtube"]').click();
     await get('.listen-ranges [aria-current][href="#/stats/7/youtube"]').waitFor();
-    for(const width of [390,320]) {
-      await page.setViewportSize({width,height:740});
+    for(const [width,height] of [[1440,900],[390,812],[320,700]]) {
+      await page.setViewportSize({width,height});
+      if(width===320) await page.evaluate(()=>document.documentElement.dataset.look="night");
       await fits(page);
       await accessible(page);
       await screenshot(page,"history-"+width);
       await get("#listen-manage").click();
       const dialog=get("#dialog");
-      assert.match(await dialog.innerText(),/music\.youtube\.com/);
+      await get(".history-summary").waitFor();
+      assert.match(await dialog.innerText(),/regular YouTube/);
+      assert.equal(await get(".history-summary strong").textContent(),"12,458 new plays");
+      assert.deepEqual(await get(".history-summary dd").allTextContents(),["3,650","9","100"]);
+      assert.match(await get("#history-result").textContent(),/236 plays without an exact date/);
+      assert.equal(await get("#dialog input[type=checkbox]").count(),0);
+      assert.equal(await get('#dialog [value=yes]').innerText(),"Import all plays");
+      assert.ok(await get('#dialog [value=yes]').isEnabled());
+      assert.equal(await get("#history-file").isVisible(),false);
       assert.ok(await dialog.evaluate(n=>n.clientWidth+1>=n.scrollWidth && n.clientHeight>0));
+      assert.ok(await dialog.evaluate(n=>n.querySelector('[value=yes]').getBoundingClientRect().bottom<=n.getBoundingClientRect().bottom),
+        "Import button must be visible at "+width);
+      await accessible(page,"#dialog");
       await screenshot(page,"import-"+width);
+      await get('#dialog [data-source=takeout]').click();
+      assert.match(await dialog.innerText(),/music\.youtube\.com/);
+      assert.ok(await get('#dialog input[type=file]').isEnabled());
+      await accessible(page,"#dialog");
+      await screenshot(page,"file-"+width);
+      await get('#dialog [data-source=account]').click();
+      assert.equal(await get(".history-summary strong").textContent(),"12,458 new plays");
+      assert.ok(await get('#dialog input[type=file]').isDisabled());
       await page.keyboard.press("Escape");
+      await dialog.waitFor({state:"hidden"});
     }
+    assert.equal(requests.filter(x=>x.name==="account").length,0);
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 }
@@ -200,6 +273,7 @@ async function externalHistory(browser) {
     await dashboard(browser);
     await narrow(browser);
     await empty(browser);
+    await bulkImportStates(browser);
     await externalHistory(browser);
     console.log("Listening dashboard passed. Tested history, keyboard, touch sizes, night mode and empty state.");
   } finally {await browser.close();}

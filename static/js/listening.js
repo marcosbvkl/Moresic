@@ -1,7 +1,9 @@
 "use strict";
 
 document.addEventListener("recommendationchange",event=>{
-  if(event.detail?.signal==="profile" && state.page.name==="stats") reload();
+  if(event.detail?.signal!=="profile") return;
+  if(dialog.open && dialog.querySelector(".history-options")) finish(null);
+  if(state.page.name==="stats") reload();
 });
 
 /* Listening is a local calendar, so parse day labels in local time rather than UTC. */
@@ -240,13 +242,14 @@ const listeningDashboard = (() => {
 
   function empty(days,data) {
     const music=data.source==="youtube";
-    const hint=music?(signedIn()?"Import your Google Takeout watch history to see verified YouTube Music plays here. Ordinary YouTube activity is excluded.":"Sign in to YouTube Music to add your listening history.") :
+    const canImport=signedIn() && data.sync && data.source!=="local";
+    const hint=canImport?"Import songs from your recent YouTube Music history in one batch.":music?"Sign in to YouTube Music to add your listening history." :
       "Play a song in Moresic to see your favorite artists, listening time and daily patterns on this device.";
     return `<section class="listen-empty">
       <div class="listen-disc" aria-hidden="true">${icon("lyre")}</div>
-      <div><h2>${days?"No plays in this period":music?"Your music history":"Your first play starts here"}</h2>
+      <div><h2>${days?"No plays in this period":music||canImport?"Your music history":"Your first play starts here"}</h2>
       <p>${hint}</p>
-      <div>${music && signedIn()?`<button class="btn ink" type="button" id="listen-add-history">${icon("upload")} Import history</button>`:music?'<a class="btn ink" href="#/settings">Sign in</a>':`<a class="btn ink" href="#/search">${icon("search")} Find music</a>`}
+      <div>${canImport?`<button class="btn ink" type="button" id="listen-add-history">${icon("upload")} Import history</button>`:music?'<a class="btn ink" href="#/settings">Sign in</a>':`<a class="btn ink" href="#/search">${icon("search")} Find music</a>`}
         <a class="btn" href="${days?listeningSources.url(0,data.source):"#/mix"}">${days?"See all time":"Try your daily mix"} ${icon("fwd")}</a></div></div>
     </section>`;
   }

@@ -157,6 +157,10 @@ function showLibrary(section, order) {
       state.list = new TrackList($("hits"), tracks, { source: title, kind: section === "uploads" ? "uploads" : section === "history" ? "history" : "", playlist: section === "liked" ? "LM" : null, editable: section === "liked" });
       $("all").onclick = () => play(tracks, 0, title); $("mix").onclick = () => playShuffled(tracks, title);
     }
+    if (section === "history" && signedIn()) {
+      stage.querySelector(".tally").insertAdjacentHTML("beforebegin", `<button type="button" class="btn quiet" id="library-import-history">${icon("stats")} Import to stats</button>`);
+      $("library-import-history").onclick = listeningSources.fromLibrary;
+    }
     if ($("order")) $("order").onchange = e => go("library", section, "/" + e.target.value);
     if ($("up")) $("up").onclick = uploadSongs;
   }, { wait: title });

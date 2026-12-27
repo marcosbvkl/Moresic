@@ -19,7 +19,7 @@ const songs = Array.from({length:32}, (_, i)=>({
 const playlists = library.map((title,i)=>({title,id:"PL"+i,count:28+i*7,owned:true,kind:"playlist",subtitle:(28+i*7)+" songs"}));
 const shelves = [{title:"Listen again",items:playlists},{title:"Quick picks",items:songs.slice(0,12)},{title:"Artists you might like",items: artists.map((title,i)=>({id:"artist"+i,kind:"artist",title,subtitle:"Artist"}))}];
 function data(name, args, config, settings, feedback) {
-  if (name==="status") return {settings,profile:config.guest?"guest":config.profile||"tester", music:config.guest ? {state:"none"}:{state:"ok",account:{accountName:"Alex Smith", channelHandle:"@alex"}},openai:!config.guest,desktop:!!config.native,version:4};
+  if (name==="status") return {settings,profile:config.guest?"guest":config.profile||"tester", music:config.guest ? {state:"none"}:{state:"ok",account:{accountName:"Alex Smith", channelHandle:"@alex"}},openai:!config.guest,desktop:!!config.native,version:5};
   if (name==="get_station" || name==="get_blend") {
     const list = songs.filter(t=>!feedback.hidden.includes(t.videoId) && !args.exclude_ids?.includes(t.videoId) && !args.video_ids?.includes(t.videoId));
     return {tracks:config.empty?[]:list,seeds:songs.filter(t=>args.video_ids?.includes(t.videoId)),mode:args.mode,personalized:true,sources:["radio"]};

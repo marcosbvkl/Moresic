@@ -85,8 +85,8 @@ def remember(answer: Any) -> None:
                 remember(x)
 
 
-def track(t: dict, **extra: Any) -> dict:
-    """Turn any song, video or episode ytmusicapi returns into one shape."""
+def format_track(t: dict, **extra: Any) -> dict:
+    """Normalize a song, video or episode without adding it to the catalogue."""
     album = t.get("album")
     show = t.get("podcast") if isinstance(t.get("podcast"), dict) else None
     people = _people(t.get("artists")) or _people(show)
@@ -119,6 +119,12 @@ def track(t: dict, **extra: Any) -> dict:
         if t.get(theirs):
             out[ours] = t[theirs]
     out.update({k: v for k, v in extra.items() if v is not None})
+    return out
+
+
+def track(t: dict, **extra: Any) -> dict:
+    """Normalize a track and remember it for other views."""
+    out = format_track(t, **extra)
     if out["videoId"]:
         with _seen_lock:
             before = seen.pop(out["videoId"], {})

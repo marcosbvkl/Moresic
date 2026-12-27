@@ -6,7 +6,7 @@ A Windows music player for YouTube Music, with personalized discovery, an intera
 
 ## Start listening
 
-For a Windows x64 installer, run `Moresic-Setup-4.0.0.exe` if supplied separately, or [build it from source](#build-the-windows-app). Open **Settings** to sign in to YouTube Music. Public browsing works without signing in. Playback requires an internet connection and depends on availability, region and embedding permissions.
+For a Windows x64 installer, run `Moresic-Setup-5.0.0.exe` if supplied separately, or [build it from source](#build-the-windows-app). Open **Settings** to sign in to YouTube Music. Public browsing works without signing in. Playback requires an internet connection and depends on availability, region and embedding permissions.
 
 To try the interface from this folder, install Python 3.11 or newer and open **Moresic Source.bat**. It sets up a virtual environment on first run. The browser version has no native audio room, taskbar controls or embedded desktop login. **Moresic.bat** opens an existing installed copy first.
 
@@ -21,17 +21,19 @@ To try the interface from this folder, install Python 3.11 or newer and open **M
 
 ### Include previous YouTube Music plays
 
-1. Sign in to the matching account in Moresic. In [Google Takeout](https://takeout.google.com/), select **YouTube and YouTube Music**, include history and choose JSON. [Google's export guide](https://support.google.com/accounts/answer/3024190) explains the download process.
-2. Extract `watch-history.json` from the download. Open **Listening stats → Import history**, select that JSON file and choose **Import plays**. The maximum file size is 128 MiB. Reimport a newer export to add more history.
-3. Choose **Combined**, **YouTube Music** or **Moresic**. **All time** includes older plays. Use **Manage history** to remove the imported copy from the current profile.
+1. Sign in to YouTube Music in **Settings**.
+2. Open **Listening stats → Import history** or **Library → History → Import to stats**. Moresic scans the available history and shows how many plays are new, already saved or skipped.
+3. Choose **Import all plays** to save the batch on this device. No Google Takeout download or song selection is required.
 
-**Only verified YouTube Music plays count toward imported history.** Each entry must have a YouTube Music activity header and a `music.youtube.com/watch` link, plus a valid date, supported watch label and video ID. Regular YouTube, including music videos and songs played there, is excluded. An unclear or contradictory source is skipped, even if that loses some genuine plays. The parser handles English and Portuguese watch labels.
+[Preview the import](docs/previews/history-import.png) · [View the listening dashboard](docs/previews/listening.png)
 
-YouTube activity can be shared across services, as [YouTube Music Help](https://support.google.com/youtubemusic/answer/13407991) explains. The connected history feed usually lacks per-play source information. Moresic checks the feed but skips those entries. Use the JSON export for previous plays. The Library history view is the service's own history and can differ from these filtered statistics.
+**What the numbers mean.** The connected account provides [recent history](https://ytmusicapi.readthedocs.io/en/stable/reference/library.html#ytmusicapi.YTMusic.get_history). The available range varies and may cover only part of your listening. Moresic identifies audio tracks from the content type or, when it is missing, song or album credits. It skips videos, podcasts, unavailable items and entries explicitly marked as regular YouTube. [YouTube and YouTube Music share activity](https://support.google.com/youtubemusic/answer/13407991?hl=en), so even a song in this list may have played on regular YouTube. The dashboard labels account imports as **estimated**.
 
-The local importer keeps selected metadata and dates. It does not keep the original export. The same video at the same time is counted once. Combined results reconcile matching records with Moresic plays individually. Plays without a reliable date appear only in all-time rankings. Only Moresic measures listening time. Imported history contributes play counts, rankings and calendar activity.
+**Adding more plays.** Open **Manage history** to scan again. Moresic compares each play with saved occurrences of that song and preserves repeats. A day or broad date group is less precise than an exact time, so some matches are approximate. **Combined** reconciles overlaps with local plays individually. Plays without an exact date count only in **All time** rankings. Only playback in Moresic adds listening time.
 
-[View the listening dashboard](docs/previews/listening.png)
+**Optional JSON import.** For older plays with explicit source information, choose **JSON file** in the same dialog. Use an extracted `watch-history.json` file up to 128 MiB from [Google Takeout](https://takeout.google.com/) for the same account. The file importer requires a YouTube Music activity header, a `music.youtube.com/watch` link, a valid timestamp and a supported English or Portuguese watch label. Automatic refresh also requires explicit source information. Only the bulk account import adds estimates.
+
+**Manage history → Remove from device** clears the selected import for the current profile. Account imports and JSON imports can be removed separately. Your YouTube account and local Moresic listening log stay intact.
 
 ### Make it yours
 

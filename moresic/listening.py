@@ -179,7 +179,7 @@ class Window:
                 self.previous.add(seconds, at, measured=measured)
                 self.earlier.add(video)
             return
-        self.origins[origin] += 1
+        self.origins[origin] = self.origins.get(origin, 0) + 1
         self.leaders = None
         self.total.add(seconds, at, measured=measured)
         if day:
@@ -194,7 +194,7 @@ class Window:
 
     def report(self, today: int, details: dict[str, dict], source=None) -> dict:
         current = {**self.total.values(), "different_songs": len(self.songs)}
-        external = self.origins["youtube"] + self.origins["takeout"]
+        external = self.total.plays - self.origins["local"]
         rank = ("plays", "seconds") if external else ("seconds", "plays")
 
         def priority(t):
@@ -378,7 +378,7 @@ class History:
         for row in rows:
             if (not isinstance(row, dict) or row.get("account", account) != account
                     or not isinstance(row.get("videoId"), str) or not row["videoId"]
-                    or row.get("origin") not in ("youtube", "takeout")
+                    or row.get("origin") not in ("youtube", "account", "takeout")
                     or not isinstance(row.get("artists") or "", str) or not isinstance(row.get("title") or "", str)):
                 continue
             at, label = row.get("at"), row.get("date")
