@@ -99,7 +99,8 @@ class Picture {
       });
     });
     canvas.addEventListener("webglcontextrestored",()=>{
-      this.lost = false; this.fallback(false); this.invalidate(true);
+      this.lost=false; this.ratio=null;
+      this.fit(); this.fallback(false); this.invalidate(true);
     });
   }
   get on() {
@@ -185,7 +186,9 @@ class Picture {
     const ratio=Math.min(Math.max(minimum,devicePixelRatio||1),settings.max,Math.sqrt(maxPixels/(w*h)))*this.scale;
     if (same && ratio===this.ratio) return;
     this.ratio = ratio;
-    this.gl.setDrawingBufferSize(w,h,ratio);
+    // Resizing a canvas clears its last frame immediately. Keep the old
+    // image visible until paint can replace it in the same animation frame.
+    this.resizePending = true;
     this.camera.aspect=w/h;
     this.frame?.(w,h);
     this.camera.updateProjectionMatrix();
@@ -235,6 +238,10 @@ class Picture {
         }
       }
     } else this.mx=this.my=this.beat=0;
+    if (this.resizePending) {
+      this.gl.setDrawingBufferSize(this.width,this.height,this.ratio);
+      this.resizePending=false;
+    }
     this.move(motion?this.time:0,motion,dt);
     this.gl.render(this.scene,this.camera);
     if (this.ready && !this.canvas.classList.contains("ready")) {
@@ -284,6 +291,10 @@ function motes(scene) {
 
 function vista(p) {
   const {scene,camera}=p;
+  // The closest masonry is over six units away. Reserve depth precision
+  // for the thin steps, gold inlays and distant rigging in this scene.
+  camera.near=2;
+  camera.far=56;
   const sea=aegean(scene);
   const shrine=new THREE.Group();
   shrine.rotation.y=-.53;
@@ -312,9 +323,11 @@ function vista(p) {
   p.frame=(w,h)=>{
     const narrow=clamp((2.22-w/h)/1.18,0,1);
     if(p.centered) {
-      const small=clamp((1.67-w/h)/.9,0,1);
-      p.offset=.627+.041*small;
-      p.distance=13.77+small*9.36;
+      // Pull back on taller panels to keep the olive crowns clear of the
+      // frame. Leave a strip of open sea on the sunward side of the steps.
+      const small=clamp((2.17-w/h)/1.55,0,1);
+      p.offset=.627-.063*small;
+      p.distance=13.77+small*small*13.8+2.2*THREE.MathUtils.smoothstep(small,.81,1);
     } else {
       p.offset=.799+.064*narrow;
       p.distance=13.75+narrow*3;

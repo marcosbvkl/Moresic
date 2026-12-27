@@ -166,6 +166,56 @@ async function posters(browser) {
   });
 }
 
+// Check the shaded ceiling above the Muse, away from the moving banners.
+// Two slabs used to share this face and alternate as the camera drifted.
+async function coast(browser) {
+  await scenario(browser,{hash:"#/gallery",motion:true,guest:true},async({page})=>{
+    await page.evaluate(()=>{
+      const host=document.createElement("div");
+      host.id="coast-test";
+      host.style.cssText="position:fixed;top:0;left:0;width:806px;height:308px";
+      document.body.append(host);
+      window.temple.set({hour:15.6,quality:"balanced",scenery:"still"});
+      window.temple.home(host,{centered:true});
+    });
+    const canvas=page.locator("#coast-test canvas.ready");
+    await canvas.waitFor({timeout:40000});
+    const {jump,water,alpha}=await canvas.evaluate(async canvas=>{
+      const gl=canvas.getContext("webgl2"), pending=[];
+      const read=(x,y,w,h)=>{
+        const pixels=new Uint8Array(w*h*4);
+        gl.readPixels(x,canvas.height-y-h,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        return pixels;
+      };
+      const change=(a,b)=>a.reduce((sum,v,j)=>sum+Math.abs(v-b[j]),0)/a.length;
+      // Step at a fixed cadence and sample before the compositor clears WebGL.
+      await new Promise(requestAnimationFrame);
+      const raf=window.requestAnimationFrame;
+      window.requestAnimationFrame=draw=>pending.push(draw);
+      let jump=0, water=0, alpha=255, previous;
+      try {
+        window.temple.set({scenery:"moving"});
+        for(let i=0;i<8;i++) {
+          pending.splice(0).forEach(draw=>draw(1000+i*34));
+          const ceiling=read(495,95,25,8), sea=read(253,195,24,12);
+          // The sky meets the sea at 53.3% of this view's height.
+          const horizon=read(0,161,canvas.width,6);
+          for(let j=3;j<horizon.length;j+=4)alpha=Math.min(alpha,horizon[j]);
+          if(previous) {
+            jump=Math.max(jump,change(ceiling,previous.ceiling));
+            water+=change(sea,previous.sea);
+          }
+          previous={ceiling,sea};
+        }
+      } finally {window.requestAnimationFrame=raf;}
+      return {jump,water,alpha};
+    });
+    assert.ok(water>1,"The water must move between samples");
+    assert.ok(jump<8,"Ceiling brightness jumped by "+jump);
+    assert.ok(alpha>=250,"Transparent seam at the horizon: "+alpha);
+  });
+}
+
 // Optional real WebGL regression. Releasing the GPU context alone can leave a
 // gallery renderer referenced by the disposal listeners on shared geometries.
 async function renderers(browser) {
@@ -239,7 +289,7 @@ async function renderers(browser) {
   const browser=await launch();
   try {
     const cases=[modes,focus,phone,empty,posters];
-    if(process.env.MORESIC_TEST_SCENES==="1")cases.push(renderers);
+    if(process.env.MORESIC_TEST_SCENES==="1")cases.push(coast,renderers);
     for(const run of cases) {await run(browser);console.log(run.name+" passed");}
   } finally {
     await browser.close();

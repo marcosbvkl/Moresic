@@ -102,6 +102,8 @@ async function desktop(browser) {
 
     // Local searches and history entries keep their scope. Removing a local entry never edits the account.
     await tab("library").click();
+    // Albums also has a filter box. Wait for the new route to own the input.
+    await shown('.search-scope[aria-current="page"][href$="/library"]');
     await shown("#search-within");
     const start = requests.length;
     await q.fill("local-only");

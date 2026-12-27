@@ -1,4 +1,4 @@
-# Moresic 5.0 verification
+# Moresic 5.1.0 verification
 
 The release was checked on Windows x64 with Python 3.14.6, Node 26.15.0 and headless Chromium 161.0.8219.4. The tests use fictional track metadata and isolated accounts. No personal Google export, live playback, paid DJ request or real account mutation was used for these checks.
 
@@ -8,9 +8,20 @@ The release was checked on Windows x64 with Python 3.14.6, Node 26.15.0 and head
 | Browser | 12 suites covering search, playlist imports, discovery, playback state, listening, the library, panels, the app shell, acoustics and 3D views |
 | Integration | The real app served the interface, JSON endpoints, cache and SQLite data on loopback. Only the connected music provider and playback were simulated. |
 | Layout and accessibility | No findings from the automated overflow and selected axe checks on 21 routes at each of 320 × 700, 375 × 812, 1024 × 650 and 1440 × 900 |
-| Windows installer | The isolated installation had 161 frontend files identical to the source. The packaged service started with an empty profile and passed checks for access control, assets and history. |
+| Windows installer | Upgraded an isolated 5.0.0 installation to 5.1.0. All 162 frontend files matched the source byte for byte. The packaged service started with an empty profile and passed checks for access control, assets and history. |
 
 These results do not establish full WCAG conformance, live service availability, or universal ranking accuracy. The [search report](benchmarks/SEARCH.md) and [recommendation report](benchmarks/RECOMMENDATIONS.md) describe the inputs and metrics.
+
+## Coast animation
+
+The [WebGL test](../tests/ui/now.cjs) advances the camera through eight frames at 34 ms intervals in an 806 × 308 view. It compares the shaded ceiling above the statue, checks a strip across the horizon and requires movement on the water. The same test reproduced both defects with the 5.0.0 assets.
+
+| Measurement on a 0–255 scale | 5.0.0 | 5.1.0 |
+| --- | ---: | ---: |
+| Largest mean absolute change between consecutive frames in the ceiling sample, across RGBA channels | 43.65 | 0.12 |
+| Lowest alpha in the horizon strip, where 255 means fully opaque | 192 | 255 |
+
+These values describe one Chromium run. Drivers and pixel densities can change the precise values. The regression checks for a ceiling change below 8 and a horizon alpha of at least 250. See the [scene notes](assets/SCENES.md) for the rendering changes.
 
 ## History regression cases
 

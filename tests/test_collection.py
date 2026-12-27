@@ -127,7 +127,8 @@ class Api(unittest.TestCase):
 
     def test_profiled_mutations_over_http(self):
         payload={"profile":self.key,"op":"save","kind":"session","name":"Sonhos","tracks":[track(1),track(2)]}
-        self.assertTrue(self.client.get("/api/ping").json()["version"])
+        self.assertEqual(self.client.get("/api/ping").json(), {"app": "moresic", "version": server.VERSION})
+        self.assertEqual(self.client.get("/api/status").json()["version"], server.VERSION)
         row=self.client.post("/api/collection",json=payload).json()["items"][0]
         fetched=self.client.get("/api/collection").json()
         self.assertEqual(fetched["profile"],self.key)

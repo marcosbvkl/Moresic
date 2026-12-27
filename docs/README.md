@@ -61,6 +61,14 @@ Switch between the default marble finish and **Studio**, or change just the play
 
 **Now playing** has Deck, Temple, Coast and Lyrics views. Save queues and moments, loop a passage or set a sleep timer. The layout also works in a [narrow window](previews/mobile.png).
 
+### The terrace at different times of day
+
+On [Home](previews/home.png), open the lighting menu on the daily mix. Try **Sunrise**, **Midday**, **Golden hour** or **Moonlight**, or select **Local time** to follow your clock. Start a track and choose **Now playing → Coast → Focus** to see the terrace across the whole window. The camera pulls back in [portrait layouts](previews/coast-mobile.png).
+
+![Coast under moonlight with village lights across the water](previews/moon.png)
+
+Under **Settings → Appearance**, set **Scene motion** to **Animated** for waves and a breeze in the foliage, **Still** to pause the movement or **Off** to use the bundled images. For lighter animation, set **Graphics quality** to **Power saver**.
+
 ## Shortcuts
 
 | Keys | Action |

@@ -11,7 +11,7 @@ body:
     attributes:
       label: Version and environment
       description: Include your Moresic version, operating system and whether you used the desktop app or a browser.
-      placeholder: Moresic 5.0.0, Windows 11, desktop
+      placeholder: Moresic 5.1.0, Windows 11, desktop
   - type: dropdown
     id: area
     attributes:

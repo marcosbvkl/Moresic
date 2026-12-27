@@ -5,7 +5,7 @@ setlocal
 cd /d "%~dp0"
 if /i "%~1"=="--source" goto source
 if exist "%LOCALAPPDATA%\Programs\Moresic\Moresic.exe" (start "" "%LOCALAPPDATA%\Programs\Moresic\Moresic.exe" & exit /b)
-if exist "dist\Moresic-Setup-5.0.0.exe" (start "" "dist\Moresic-Setup-5.0.0.exe" & exit /b)
+if exist "dist\Moresic-Setup-5.1.0.exe" (start "" "dist\Moresic-Setup-5.1.0.exe" & exit /b)
 :source
 title Moresic
 

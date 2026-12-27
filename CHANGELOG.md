@@ -1,5 +1,21 @@
 # Changelog
 
+## [5.1.0](https://github.com/marcosbvkl/Moresic/releases/tag/v5.1.0) · 2026-12-27
+
+### Home and Coast
+
+- Fixed the flashing underside of the temple roof above the statue and the thin gap between the sky and water. Resizing keeps the previous frame visible until the next one is drawn.
+- Softened flashes in the sun's reflection and spaced the gold lyre strings farther apart. The sailboat, waves and fabric keep moving in Animated mode.
+- Planted olive trees, cypresses, lavender and trailing bougainvillea along the terrace. Power saver uses simpler leaves.
+- Adjusted the framing and the sailboat's path on narrow windows. Updated the day and night posters for both layouts and the Temple backdrop.
+
+### Verification and compatibility
+
+- Added a WebGL regression that samples the ceiling, horizon and moving water over eight frames.
+- The local service now reports the full version string `"5.1.0"` instead of the major number `5`, so the launcher can identify older running copies.
+
+[See Coast at golden hour](docs/previews/coast.png) · [Compare 5.0.0 and 5.1.0](https://github.com/marcosbvkl/Moresic/compare/v5.0.0...v5.1.0)
+
 ## [5.0.0](https://github.com/marcosbvkl/Moresic/releases/tag/v5.0.0) · 2026-12-27
 
 ### Listening history

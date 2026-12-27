@@ -44,7 +44,7 @@ On Windows x64 with Python installed, run the following from the repository root
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
 ```
 
-The build downloads compiler, WebView2 and NSIS tools into `build/tools` as needed. PyInstaller packages the Python service and the files in `static/`. The output is `dist/Moresic-Setup-5.0.0.exe`. The build script also accepts `-Only brain`, `-Only shell` and `-Only setup` for individual stages. Build both the service and shell before running the installer stage.
+The build downloads compiler, WebView2 and NSIS tools into `build/tools` as needed. PyInstaller packages the Python service and the files in `static/`. The output is `dist/Moresic-Setup-5.1.0.exe`. The build script also accepts `-Only brain`, `-Only shell` and `-Only setup` for individual stages. Build both the service and shell before running the installer stage.
 
 Three.js, fonts, models and posters are already bundled. See [artwork credits](docs/assets/ARTWORK.md) and [scene generation](docs/assets/SCENES.md) when changing those assets.
 

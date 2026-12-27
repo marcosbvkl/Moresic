@@ -476,7 +476,7 @@ def stop_server():
     return {"ok": True}
 
 
-def running_version(port: int) -> int | None:
+def running_version(port: int) -> str | int | None:
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=1.5) as r:
             data = json.load(r)

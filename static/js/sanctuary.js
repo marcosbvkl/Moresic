@@ -2,6 +2,7 @@
    are in model space. Repeated carvings, including the flutes, are instanced. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { garden } from "./garden.js";
 import { seed } from "./aegean.js";
 
 const TAU = Math.PI * 2;
@@ -217,7 +218,8 @@ function lyre(work, gold, y, z, s) {
     work.add(pearl,gold,side*.39*s,y+.53*s,z,.078*s);
   }
   work.add(box,gold,0,y+.29*s,z,s*.79,.075*s,s*.06);
-  for (let i=-3;i<=3;i++) work.add(box,gold,i*.061*s,y-.052*s,z,.018*s,.67*s,.016*s);
+  // Keep a visible gap between strings even on small, moving pediments.
+  for (let i=-2;i<=2;i++) work.add(box,gold,i*.096*s,y-.052*s,z,.031*s,.67*s,.024*s);
 }
 
 function leafRelief() {
@@ -341,93 +343,6 @@ function standard(group,x,y,width,height) {
     }
     position.needsUpdate=true; geo.computeVertexNormals();
   };
-}
-
-// Individual sprays form the irregular, narrow crowns of Mediterranean
-// cypresses. The same crown is scaled and turned for the whole grove.
-function cypresses(work) {
-  const rand = seed(77);
-  const pos=[],rgb=[],norm=[];
-  const mat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
-  const green = new THREE.Color(0x596539), shadow = new THREE.Color(0x1c3a2f);
-  for(let i=0;i<900;i++) {
-    const f=rand(), a=rand()*TAU, w=.061*Math.sqrt(1-f)*(.9+.23*Math.sin(f*4));
-    const ca=Math.cos(a),sa=Math.sin(a), r=w*(.42+rand()*.61);
-    const x=r*ca, z=r*sa, y=f*.91, half=.008+rand()*.012;
-    const h=.047+rand()*.068;
-    const tint=shadow.clone().lerp(green,rand()*.81+f*.14);
-    pos.push(x-sa*half,y,z+ca*half, x+sa*half,y,z-ca*half, x+ca*.012,y+h,z+sa*.012);
-    for(let j=0;j<3;j++) {
-      const light=j===2?1.44:.73;
-      rgb.push(tint.r*light,tint.g*light,tint.b*light);
-      norm.push(ca,.39,sa);
-    }
-  }
-  const leaves = new THREE.BufferGeometry();
-  for(const [key,values] of [["position",pos],["normal",norm],["color",rgb]])
-    leaves.setAttribute(key,new THREE.Float32BufferAttribute(values,3));
-  const bark = new THREE.MeshStandardMaterial({color:0x574127,roughness:1});
-  for (const [x,z,h] of [[-4.42,-.06,3.46],[-4.83,-.59,2.69],[-4.48,-1.05,4.45],[-4.49,-2.37,3.33],[4.54,-1.86,4.23],[4.87,-3.18,3.28]]) {
-    work.add(disk,bark,x,h*.24-.25,z,.069,h*.49,.069);
-    work.add(leaves,mat,x,-.04,z,h*1.23,h,h*1.23,0,rand()*TAU);
-  }
-}
-
-// Trailing bougainvillea among the evergreen leaves. Each leaf has four
-// sloping facets, so it catches and loses light as the camera moves.
-function garden(group) {
-  const rand=seed(13095),pos=[],colors=[],indices=[];
-  const green=[0x4a642b,0x415728,0x283d26,0x78813d,0x637843];
-  const violet=[0xc33462,0xf25383,0xb12758,0x8e194e,0xe73971];
-  function leaf(origin,yaw,slope,size,tint,wide) {
-    const dir=point(Math.cos(yaw),slope,Math.sin(yaw)).normalize().multiplyScalar(size);
-    const cross=point(-Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(size*wide);
-    const center=origin.clone().addScaledVector(dir,.55);
-    const edge=center.clone().add(point(0,-size*.15,0));
-    const vertices=[origin,edge.clone().add(cross),center,edge.sub(cross),origin.clone().add(dir)];
-    const start=pos.length/3;
-    const c=new THREE.Color(tint);
-    for(let j=0;j<5;j++) {
-      const k=[.59,.81,1.18,.83,1.21][j];
-      pos.push(...vertices[j].toArray());colors.push(c.r*k,c.g*k,c.b*k);
-    }
-    for(const i of [0,1,2,2,1,4,0,2,3,2,4,3])indices.push(i+start);
-  }
-  const beds=[[-5.16,.25,.46,1.24,.82,74],[-5.05,1.77,.46,.89,.63,62],
-    [4.98,-1.13,.59,2.74,1.15,163],[4.98,1.97,.56,1.14,.67,81],
-    [-5.44,3.69,.34,.62,.41,51],[-5.32,2.96,.39,.59,.44,46],
-    [-5.65,4.22,.19,.27,.25,21],[5.32,3.42,.41,.77,.5,54]];
-  for(const [x,z,spread,length,h,n] of beds) for(let j=0;j<n;j++) {
-    const a=rand()*TAU, d=rand();
-    const top=point(x+spread*Math.cos(a)*d,-.19+h*(1-.37*d)*(.38+rand()*.72),z+length*Math.sin(a)*d);
-    const axis=rand()*TAU;
-    for(let i=0;i<9;i++) {
-      const o=top.clone();
-      o.y-=i*.043; o.x+=i*.021*Math.sin(axis); o.z+=i*.017*Math.cos(axis);
-      leaf(o,axis+i*2.47,.17+rand(),.097+rand()*.128,green[Math.floor(rand()*5)],.33);
-    }
-    if(rand()>.38)continue;
-    for(let i=0;i<5;i++) leaf(top,axis+i*1.257,.39+rand(),.083+rand()*.053,
-      violet[Math.floor(rand()*5)],.49);
-    leaf(top,axis,2,.038,0xffefd1,.32);
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-  geo.setIndex(indices);geo.computeVertexNormals();
-  const greenMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83});
-  const wind={value:0};
-  greenMat.onBeforeCompile=shader=>{
-    shader.uniforms.breeze=wind;
-    shader.vertexShader="uniform float breeze;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
-      #include <begin_vertex>
-      transformed.x += max(0.,position.y+.18)*sin(position.z*3.2+breeze)*.041;
-    `);
-  };
-  const leaves=new THREE.Mesh(geo,greenMat);
-  leaves.castShadow=leaves.receiveShadow=true;
-  group.add(leaves);
-  return t=>{wind.value=t*1.36;};
 }
 
 // Stagger the masonry courses at the waterline. The dark base of each
@@ -651,7 +566,10 @@ export function temple(group,front,compact=false) {
     work.add(box,white,0,y+step*.19,middle,wide+.05,step*.49,d+.036);
   }
   paving(group,places,half*2,depth,middle,bottom,step,count,step*(front?1:2.15),front);
-  work.add(box,white,0,top+high*.5,middle,half*2,high,depth);
+  // Only the lower moulding owns the ceiling. Coincident undersides
+  // alternated between marble and sandstone as the camera drifted.
+  const inset=r*.1;
+  work.add(box,white,0,top+(high+inset)*.5,middle,half*2,high-inset,depth);
   work.add(box,trim,0,top+r*.082,middle,half*2+.07,r*.164,depth+.06);
   work.add(box,white,0,top+high,middle,half*2+.06,.05,depth+.08);
   work.add(box,gold,0,top+high*.93,z+.042,half*2,.019,.038);
@@ -690,23 +608,22 @@ export function temple(group,front,compact=false) {
   muse.position.set(.018,bottom+.274+statueHeight*.5,0);
   muse.rotation.y=.737;
   group.add(muse);
+  const leaves=garden(group,compact);
   let version=0;
   function detail(lite) {
     const tag=++version;
     return sculpture("muse",lite).then(model=>{
-      if(tag===version) { muse.clear(); muse.add(model); }
+      if(tag===version) { muse.clear(); muse.add(model); leaves.setDetail(lite); }
     });
   }
   const figure=detail(compact);
   const cloth = [-1,1].map(s=>standard(group,s*(outer+inner)/2,top,1.071,3.16));
-  cypresses(work);
-  const leaves=garden(group);
   const fires = braziers(group,work,mats);
   work.finish();
   const landing=[point(-6.09,-2.185,4.79),point(6.21,-2.185,4.82),point(6.21,-2.185,-7.23)]
     .map(p=>group.localToWorld(p));
   return {ready:Promise.all([materials,figure]),gold,landing,detail,
-    move(t,f) {fires(t,f);leaves(t);cloth.forEach(drape=>drape(t));}};
+    move(t,f) {fires(t,f);leaves.move(t);cloth.forEach(drape=>drape(t));}};
 }
 
 // Surface sweeps use a closed cross-section, including the seam at the back.

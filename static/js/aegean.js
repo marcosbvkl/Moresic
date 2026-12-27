@@ -105,7 +105,7 @@ const uniforms = `
 uniform sampler2D noiseMap, cloudMap, hillMap;
 uniform vec3 top, low, glow, sea;
 uniform vec2 quay[3], vessel;
-uniform float sunX, elevation, aspect, horizon, time, night;
+uniform float sunX, elevation, aspect, horizon, time, night, sailSize;
 float grain(vec2 q) { return texture2D(noiseMap, (q + .5) / 256.).x; }
 float field(vec2 q) { return texture2D(cloudMap,q/16.).r; }
 `;
@@ -126,7 +126,9 @@ void swell(vec2 axis, float k, float height, float phase, float fade, inout vec3
   slope.z+=h*sin(a);
 }
 void main() {
-  float dip=(1.-uv.y)*(horizon+.046);
+  // Extend the last row behind the sky. MSAA tests coverage at subpixel
+  // positions while the sky discards fragments at pixel centres.
+  float dip=(1.-uv.y)*(horizon+.054)-.008;
   float side=(uv.x*1.04-.02-sunX)*aspect;
   float z=1./max(.001,dip*.58);
   ocean=vec2(side*.58,1.)*z;
@@ -138,7 +140,7 @@ void main() {
   swell(vec2( .059,.998), 12.1,.0038, 2.5,visible,delta);
   swell(vec2(-.529,.849), 17.9,.0022,  .9,visible,delta);
   swell(vec2( .662,.749), 23.5,.0017, 3.8,visible,delta);
-  vec3 world=vec3(ocean.x,uv.y==1. ? .1 : -1.,ocean.y)+delta;
+  vec3 world=vec3(ocean.x,-dip*.58*z,ocean.y)+delta;
   vec2 ndc=vec2(sunX,horizon)+world.xy/(world.z*.58*vec2(aspect,1.));
   gl_Position=vec4(ndc*2.-1.,.998,1.)*world.z;
 }`;
@@ -160,12 +162,12 @@ void main() {
   // A wind ripple becomes sub-pixel near the horizon. Soften perspective
   // there to keep a band of low-amplitude, visible glints at a distance.
   vec2 st=vec2(p.x,1.35)/(depth+.088);
-  vec2 ripple=texture2D(ripples,st*.247+time*vec2(-.021,.049)).rg-.5;
-  st+=ripple*.096;
-  vec2 small=texture2D(ripples,st*.72+time*vec2(.033,.067)).ba-.5;
-  vec2 capillary=texture2D(ripples,st*1.72+time*vec2(-.065,.119)).rg-.5;
-  vec2 wind=texture2D(noiseMap,vec2(p.x*39.,depth*193.+time*1.2)/256.).gb-.5;
-  vec2 grad=slope.xy+ripple*.29+small*.307+capillary*.24+wind*.064;
+  vec2 ripple=texture2D(ripples,st*.247+time*vec2(-.019,.042)).rg-.5;
+  st+=ripple*.076;
+  vec2 small=texture2D(ripples,st*.72+time*vec2(.027,.052)).ba-.5;
+  vec2 capillary=texture2D(ripples,st*1.72+time*vec2(-.041,.081)).rg-.5;
+  vec2 wind=texture2D(noiseMap,vec2(p.x*39.,depth*193.+time*.87)/256.).gb-.5;
+  vec2 grad=slope.xy+ripple*.284+small*(.16+.116*chop)+capillary*.166*chop+wind*.036;
   float w=grad.y;
   vec3 N=normalize(vec3(-grad.x,1.,-grad.y));
   vec3 ray=normalize(eye);
@@ -179,7 +181,7 @@ void main() {
   float shoal=field(seabed*.69+field(seabed*.41)*1.92);
   float shallows=chop*smoothstep(.28,.77,shoal)*smoothstep(.14,.41,depth);
   vec3 deep=sea*vec3(.34,.85,1.08);
-  vec3 turquoise=sea*vec3(.55,1.56,1.29)+vec3(.008,.056,.061)*(1.-night);
+  vec3 turquoise=sea*vec3(.55,1.61,1.24)+vec3(.008,.092,.071)*(1.-night);
   vec3 below=mix(deep,turquoise,shallows);
   float crest=smoothstep(-.09,.139,-w+slope.z*4.1);
   below*=.72+.45*crest;
@@ -204,19 +206,24 @@ void main() {
   // climbs, the brightest facets shift naturally toward the viewer.
   vec3 light=normalize(vec3(0.,elevation*.58,1.));
   vec2 dist=R.xy-light.xy;
-  float rough=.026+.023*depth;
-  float glitter=exp(-dot(dist,dist)/(rough*rough));
+  // Integrate the sun disc over a pixel's range of reflected directions.
+  // Narrow highlights spread across neighbouring facets instead of popping
+  // on and off as a wave crest travels through a single pixel.
+  float rough=.033+.024*depth;
+  vec2 footprint=min(fwidth(dist),vec2(.22));
+  vec2 variance=vec2(rough*rough)+.19*footprint*footprint;
+  float glitter=exp(-dot(dist,dist/variance))*rough*rough*inversesqrt(variance.x*variance.y);
   float line=abs(R.x);
   float halo=exp(-line*9.8-abs(dist.y)*4.4);
   float band=exp(-line*21.1-abs(dist.y)*9.1);
   float trail=exp(-line/(.037+depth*.25));
-  float foam=smoothstep(.066,.154,w+small.x*.16+capillary.y*.27);
+  float foam=smoothstep(.072,.172,w+small.x*.144+capillary.y*.185);
   vec3 warm=mix(glow,vec3(1.,.98,.91),.37);
   float sunlight=(1.-night*.57)*(1.-noon*.14);
   float sparkle=.33+.67*smoothstep(.003,.097,depth);
   base=mix(base,glow,halo*.57*sunlight);
-  base+=warm*(glitter*1.96+band*.52+halo*.33)*sunlight*sparkle;
-  base+=warm*foam*(trail*2.18+.032)*sunlight;
+  base+=warm*(glitter*1.64+band*.47+halo*.32)*sunlight*sparkle;
+  base+=warm*foam*(trail*1.85+.032)*sunlight;
   base+=glow*exp(-line*7.2-abs(R.y)*6.1)*.16*sunlight;
 
   // The shore, the boat and their reflections remain registered to the
@@ -235,7 +242,7 @@ void main() {
     float head=smoothstep(.43,.83,abs(p.x+.017));
     float cape=1.-smoothstep(.081,.156,abs(p.x+.392+.046*grad.x));
     float edge=mix(.026,.062,head);
-    float damp=exp(-max(0.,depth-edge)*22.);
+    float damp=exp(-max(0.,depth-edge)*22.)*(1.-smoothstep(.19,.24,depth));
     float patterns=ripple.x+wind.x*.29+small.x;
     float landShadow=max(head,cape);
     float drift=clamp(.65+.61*patterns+grad.y,.24,1.);
@@ -245,7 +252,7 @@ void main() {
     vec3 harbour=mix(warm,vec3(1.,.61,.23),night);
     base+=harbour*lights*damp*towns*(.106+.64*night);
   }
-  vec2 q=p-vessel;
+  vec2 q=(p-vessel)/sailSize;
   if(abs(q.x)<.19 && q.y<.023 && q.y>-.125) {
     float shadow=length(vec2(q.x,q.y*8.67));
     float taper=max(0.,1.+q.y*9.);
@@ -283,7 +290,7 @@ vec3 sky(vec2 p) {
   vec2 q=vec2(p.x*2.27-time*.0097,y*7.4)/(y+.46);
   vec2 twist=vec2(field(q*.58),field(q*.69+4.))-.5;
   q+=twist*1.46;
-  vec2 sunward=normalize(vec2(-p.x*.56,elevation-y+.001));
+  vec2 sunward=vec2(-p.x*.56,elevation-y+.001)/max(.02,d);
   float n=field(q);
   float v=field(q*2.81+2.7);
   float fibrils=field(q*6.48+time*.005);
@@ -307,15 +314,17 @@ vec3 sky(vec2 p) {
   vec3 halo=mix(glow,vec3(1.,.97,.8),.32);
   c+=halo*(.26*exp(-d*8.)+.49*exp(-d*24.))*(1.-night*.57);
   c=mix(c,vec3(1.,.93,.75),.48*exp(-d*6.)*(1.-night));
-  float radius=mix(.036,.029,night);
-  float disc=1.-smoothstep(radius-.0015,radius+.0015,d);
+  float radius=mix(.032,.029,night);
+  float blur=max(.0017,.85*fwidth(d));
+  float disc=1.-smoothstep(radius-blur,radius+blur,d);
   vec3 moon=vec3(.93,.967,1.)*(.83+field(p*70.)*.28);
   c=mix(c,mix(vec3(1.18,1.14,1.),moon,night),disc);
   if(night>.0) {
-    vec2 g=p*144.;
-    float star=grain(floor(g));
-    float sparkle=1.-smoothstep(.01,.32,length(fract(g)-.5));
-    c+=smoothstep(.986,1.,star)*night*sparkle*(.68+.31*sin(time+star*732.))*smoothstep(.03,.2,y);
+    vec2 g=p*112.;
+    vec3 star=textureLod(noiseMap,(floor(g)+.5)/256.,0.).rgb;
+    float sparkle=1.-smoothstep(.012,.24,length(fract(g)-.26-star.yz*.48));
+    c+=smoothstep(.975,1.,star.x)*night*sparkle*(.62+.17*sin(time+star.y*732.))
+      *smoothstep(.03,.2,y)*smoothstep(.04,.16,d);
   }
   return c;
 }
@@ -559,7 +568,7 @@ function gulls() {
 export function aegean(scene) {
   const u = {...weather(), ripples:rippleMap(), horizon:{value:.47}, time:{value:0}, aspect:{value:1},
     sunX:{value:.52},quay:{value:Array.from({length:3},()=>new THREE.Vector2())},
-    vessel:{value:new THREE.Vector2()}};
+    vessel:{value:new THREE.Vector2()},sailSize:{value:1}};
   const corner = new THREE.Vector3();
   for (const key of ["top","low","glow","sea","elevation","night"]) u[key] = {value:null};
   const paint = new THREE.ShaderMaterial({
@@ -589,7 +598,8 @@ export function aegean(scene) {
       u.aspect.value = camera.aspect;
       u.time.value = t;
       const small = clamp((2.35-camera.aspect)/1.25,0,1);
-      sunX = u.sunX.value = (centered ? .329-small*.067 : .534-small*.065) - .006*mx;
+      const portrait=centered ? 1-THREE.MathUtils.smoothstep(camera.aspect,.67,1.05) : 0;
+      sunX = u.sunX.value = (centered ? .329-small*.067-portrait*.098 : .534-small*.065) - .006*mx;
       // A narrow Home card places the caption low, across the image.
       // Move the whole horizon (including the wake) above the greeting
       // and leave headroom for the midday sun.
@@ -603,11 +613,15 @@ export function aegean(scene) {
       const z = -22, height = (camera.position.z-z) * 2 * Math.tan(camera.fov*Math.PI/360);
       const dx = camera.position.x + (sunX-offset) * camera.aspect * height;
       const dy = camera.position.y + (horizon-.5) * height;
-      const sx=Math.max(-sunX*camera.aspect+.076,-.14+Math.sin(t*.048)*.105);
-      const sy=-.103-Math.sin(t*1.4)*.002;
+      const size=u.sailSize.value=clamp(camera.aspect*(.84-.12*portrait),.34,1);
+      const lane=centered?THREE.MathUtils.smoothstep(camera.aspect,1.17,1.98):1;
+      const travel=Math.sin(t*.048);
+      const channel=clamp(.17*camera.aspect-.059,.049,.139)*(1+.14*travel);
+      const sx=THREE.MathUtils.lerp((channel-sunX)*camera.aspect,-.14+travel*.105,lane);
+      const sy=(-.103-Math.sin(t*1.4)*.002)*size;
       u.vessel.value.set(sx,sy);
       sail.position.set(dx+height*sx,dy+height*sy,z);
-      sail.scale.setScalar(height * .094);
+      sail.scale.setScalar(height * .094 * size);
       sail.rotation.z=-.018+.032*Math.sin(t*1.4);
       sail.userData.flag.rotation.y=.51*Math.sin(t*3.37);
       sail.userData.flag.rotation.z=.11*Math.cos(t*4.12);
