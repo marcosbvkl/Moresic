@@ -53,3 +53,7 @@ To [import recent listening history](docs/README.md#listening-history), go to **
 | Reporting a bug or proposing a feature | [Open an issue](https://github.com/marcosbvkl/Moresic/issues/new/choose) |
 
 Screenshots use a fictional account. Moresic is an independent project. The repository contains no songs or personal listening records.
+
+## License
+
+You may use, change and share Moresic for any noncommercial purpose under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use is not permitted. Include the license and the [required notice](NOTICE.md) when you share it. Bundled third-party materials keep [their own terms](NOTICE.md).

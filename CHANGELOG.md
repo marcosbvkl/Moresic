@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added the [PolyForm Noncommercial License 1.0.0](LICENSE.md), which allows use, changes and sharing for noncommercial purposes, and a [notice](NOTICE.md) covering third-party materials.
+
 ## [5.1.1](https://github.com/marcosbvkl/Moresic/releases/tag/v5.1.1) · 2026-12-27
 
 ### Home and Coast
