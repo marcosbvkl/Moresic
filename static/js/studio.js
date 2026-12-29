@@ -197,6 +197,20 @@ function draftDJ(text = "") {
   input.focus();
 }
 
+/* "volume 30", "1.5x", "sleep 20" and "2:10" are orders of their own in the quick actions. */
+function typedOrder(text) {
+  const s = fold(text).trim(), within = (n, a, b) => Number.isFinite(n) && n >= a && n <= b;
+  const volume = +(s.match(/^vol(?:ume)?\s+(\d{1,3})\s*%?$/)?.[1] ?? NaN);
+  if (within(volume, 0, 100)) return { name: `Set the volume to ${volume}%`, glyph: "vol", fn: () => setVolume(volume) };
+  const rate = s.match(/^(?:speed\s+)?(\d*\.?\d+)\s*[x×]$/) || s.match(/^speed\s+(\d*\.?\d+)$/), speed = +(rate?.[1] ?? NaN);
+  if (within(speed, .25, 2)) return { name: `Play at ${speed}× speed`, glyph: "time", fn: () => setSpeed(speed) };
+  const minutes = +(s.match(/^sleep\s+(?:in\s+)?(\d{1,4})\s*(?:m|min|minutes?)?$/)?.[1] ?? NaN);
+  if (within(minutes, 1, 1440)) return { name: `Stop the music in ${plural(minutes, "minute")}`, glyph: "moon", fn: () => { setSleep(minutes); toast(`The music stops in ${plural(minutes, "minute")}.`); } };
+  const spot = s.match(/^(?:(\d{1,2}):)?(\d{1,2}):([0-5]\d)$/), at = spot ? (+spot[1] || 0) * 3600 + +spot[2] * 60 + +spot[3] : NaN;
+  if (now() && player.length && within(at, 0, player.length - 1)) return { name: `Jump to ${clock(at)} in this song`, glyph: "next", fn: () => seek(at) };
+  return null;
+}
+
 /* Every action can be reached by keyboard. Typing also finds a specific playlist. */
 function quickActions() {
   if (dialog.open) return;
@@ -229,16 +243,20 @@ function quickActions() {
   add("Sculpture gallery","oracle",()=>go("gallery"),"","3D museum marble headphones DJ customize");
   add("Switch to " + (lookNow === "day" ? "dark" : "light") + " mode", "moon", () => change("theme",lookNow === "day" ? "night" : "day"), "", "appearance theme");
   add("Keyboard shortcuts","command",showKeys,"?");
+  add("Check for updates","refresh",()=>{ go("settings","app"); checkForUpdates(); },"","new version release");
   state.playlists.forEach(p => add(p.title,"disc",()=>go("playlist",p.id),"Playlist"));
   ask({title:"Quick actions",yes:"",no:"",body:`<label class="field">${icon("search")}<span class="sr">Find a command or playlist</span>
-    <input type="text" id="command-q" placeholder="Find an action or playlist" autocomplete="off" autofocus role="combobox" aria-controls="command-list" aria-expanded="true"><kbd>Esc</kbd></label>
+    <input type="text" id="command-q" placeholder="Find an action or playlist, or try volume 40" autocomplete="off" autofocus role="combobox" aria-controls="command-list" aria-expanded="true"><kbd>Esc</kbd></label>
     <div class="command-list scroll" id="command-list" role="listbox" aria-label="Actions"></div>`,ready(form) {
     const field=$("command-q"), list=$("command-list");
     let index=0, items=[];
     form.classList.add("palette");
     function draw() {
-      const words=fold(field.value).trim().split(/\s+/).filter(Boolean);
-      items=all.filter(x=>words.every(w=>x.match.includes(w))).slice(0,60);
+      const wanted=fold(field.value).trim(), words=wanted.split(/\s+/).filter(Boolean), order=typedOrder(field.value);
+      // Names that begin with what was typed come first, then names with a word that does.
+      const rank=x=>!wanted || x.match.startsWith(wanted) ? 0 : (" "+x.match).includes(" "+words[0]) ? 1 : 2;
+      items=all.filter(x=>words.every(w=>x.match.includes(w))).sort((a,b)=>rank(a)-rank(b)).slice(0,60);
+      if (order) items.unshift(order);
       if (field.value.trim()) items.push({name:`Search music for “${field.value.trim()}”`,glyph:"search",fn:()=>searchFor(field.value)});
       index=0;
       list.innerHTML=items.map((x,i)=>`<button role="option" aria-selected="${i===0}" data-cmd="${i}" type="button" id="cmd-${i}" tabindex="-1">${icon(x.glyph)}<span>${esc(x.name)}</span>${x.key?`<kbd>${x.key}</kbd>`:""}</button>`).join("");
@@ -262,5 +280,3 @@ function quickActions() {
   }});
 }
 $("commands").onclick = quickActions;
-SHORTCUTS.unshift(["Ctrl + J","Quick actions"], ["Ctrl + K","Search music"]);
-SHORTCUTS.push(["B","Bookmark this moment"], ["Shift + B","Save for later"], ["Y","Lyrics"], ["Ctrl + Shift + F","Focus mode"]);

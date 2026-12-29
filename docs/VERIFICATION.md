@@ -1,16 +1,23 @@
-# Moresic 5.1.1 verification
+# Moresic 5.2.0 verification
 
-The release was checked on Windows x64 with Python 3.14.6, Node 26.15.0 and headless Chromium 161.0.8219.4. The tests use fictional track metadata and isolated accounts. No personal Google export, live playback, paid DJ request or real account mutation was used for these checks.
+The release was checked on Windows x64 with Python 3.14.6, Node 26.15.0 and headless Chromium 161.0.8219.4. The tests use fictional track metadata and isolated accounts. No personal Google export, paid DJ request or real account mutation was used for these checks. The desktop check below played public songs with the sound off.
 
 | Area | What passed |
 | --- | --- |
-| Python | 300 tests for search, recommendations, matching, library operations, profiles, listening history, interface files and related features |
-| Browser | 12 suites covering search, playlist imports, discovery, playback state, listening, the library, panels, the app shell, acoustics and 3D views |
+| Python | 308 tests for search, recommendations, matching, library operations, profiles, listening history, update checks, interface files and related features |
+| Browser | 13 suites covering search, playlist imports, discovery, playback state, listening, the library, keyboard control, panels, the app shell, acoustics and 3D views |
 | Integration | The real app served the interface, JSON endpoints, cache and SQLite data on loopback. Only the connected music provider and playback were simulated. |
 | Layout and accessibility | No findings from the automated overflow and selected axe checks on 21 routes at each of 320 × 700, 375 × 812, 1024 × 650 and 1440 × 900 |
-| Windows installer | Upgraded an isolated 5.1.0 installation to 5.1.1. All 162 frontend files matched the source byte for byte, with none left over from the previous layout. The packaged service started with an empty profile and passed checks for access control, assets and history. |
+| Windows installer | Upgraded an isolated 5.1.1 installation to 5.2.0. All 162 frontend files matched the source byte for byte, with none left over, and the upgraded service was identical to a fresh installation. |
+| Desktop app | The installed files ran in the WebView2 window with an empty profile and muted sound. The window searched the public catalogue, played a song, jumped to its middle, took a typed volume order, skipped to the next song, drew the turntable and checked GitHub for a newer version. The page reported no errors. |
 
 These results do not establish full WCAG conformance, live service availability, or universal ranking accuracy. The [search report](benchmarks/SEARCH.md) and [recommendation report](benchmarks/RECOMMENDATIONS.md) describe the inputs and metrics.
+
+## Keyboard and library controls
+
+The [controls suite](../tests/ui/controls.cjs) is new in 5.2.0. It uses real key presses to move, select and play in a list, and checks that the focused row stays clear of the bar of selected songs. It also covers menus, notes, volume, typed orders in Quick actions, the Library filter and order, and the update check. One case delays the fonts by 900 ms, which used to push the chosen Library tab out of a narrow window.
+
+[Python tests](../tests/python/test_moresic.py) replace GitHub's answer with newer, equal, older, malformed and missing versions. They also confirm that starting the app makes no update request.
 
 ## Coast recovery
 
@@ -23,7 +30,7 @@ In 5.1.0, one failed model or texture request left Coast on its still image unti
 
 ## Coast animation
 
-The [WebGL test](../tests/ui/now.cjs) advances the camera through eight frames at 34 ms intervals in an 806 × 308 view. It compares the shaded ceiling above the statue, checks a strip across the horizon and requires movement on the water. The same test reproduced both defects with the 5.0.0 assets. The figures below were recorded for the 5.1.0 release. The 5.1.1 build passed the same limits.
+The [WebGL test](../tests/ui/now.cjs) advances the camera through eight frames at 34 ms intervals in an 806 × 308 view. It compares the shaded ceiling above the statue, checks a strip across the horizon and requires movement on the water. The same test reproduced both defects with the 5.0.0 assets. The figures below were recorded for the 5.1.0 release. The 5.2.0 build passed the same limits.
 
 | Measurement on a 0–255 scale | 5.0.0 | 5.1.0 |
 | --- | ---: | ---: |
@@ -43,11 +50,11 @@ These values describe one Chromium run. Drivers and pixel densities can change t
 
 ## Run the browser suite
 
-After the [checkout setup](../CONTRIBUTING.md#run-checks), run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1` for the full matrix. To run the browser checks individually, use the following commands in a fresh PowerShell session. Set `MORESIC_TEST_BROWSER` to the full path of a Chromium-compatible executable to use that browser.
+After the [checkout setup](../CONTRIBUTING.md#run-checks), run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1` for the full matrix. Independent parts run side by side, and `-Only` picks browser suites by name. To run the browser checks individually, use the following commands in a fresh PowerShell session. Set `MORESIC_TEST_BROWSER` to the full path of a Chromium-compatible executable to use that browser.
 
 ```powershell
 $env:MORESIC_TEST_SCENES = '1'
-$suites = 'shell','library','search','discovery','for-you','import','listening','listening-playback','panels','now','acoustics','integration'
+$suites = 'shell','library','controls','search','discovery','for-you','import','listening','listening-playback','panels','now','acoustics','integration'
 foreach ($suite in $suites) {
     node "tests/ui/$suite.cjs"
     if ($LASTEXITCODE) { throw "$suite failed" }

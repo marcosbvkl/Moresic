@@ -20,11 +20,14 @@ function mark(text, words, field, track) {
 /* Only the rows on screen exist in the page, so 5,000 songs scroll like 50. */
 class TrackList {
   constructor(host, tracks, { source = "", playlist = null, editable = false, partial = false, kind = "" } = {}) {
-    Object.assign(this, { host, tracks, source, playlist, editable, partial, kind, words: [], hits: null, on: new Set(), last: -1, range: "" });
+    Object.assign(this, { host, tracks, source, playlist, editable, partial, kind, words: [], hits: null, on: new Set(), last: -1, here: -1, range: "" });
     host.className = "tracks"; host.setAttribute("role", "list");
     this.shown = tracks.map((_, i) => i);
     host.onclick = e => this.click(e);
     host.ondblclick = e => { const i = this.rowOf(e); if (i != null && !e.target.closest("button, a")) this.play(i); };
+    host.onkeydown = e => this.key(e);
+    if (!host.songs) host.addEventListener("focusin", e => { const i = host.songs.rowOf(e); if (i != null) host.songs.settle(i); });
+    host.songs = this;
     host.oncontextmenu = e => { const i = this.rowOf(e); if (i != null) { e.preventDefault(); trackMenu({ x: e.clientX, y: e.clientY }, this.on.has(i) ? this.chosen() : [this.tracks[i]], this); } };
     host.ondragstart = e => { const i = this.rowOf(e); if (i == null) return; const many = this.on.has(i) ? this.chosen() : [this.tracks[i]]; startDrag(e, many, { list: this, from: i }); };
     host.ondragover = e => { if (!this.canDrop()) return; e.preventDefault(); const i = this.rowOf(e); host.querySelectorAll(".above").forEach(r => r.classList.remove("above")); host.querySelector(`[data-i="${i}"]`)?.classList.add("above"); };
@@ -54,6 +57,46 @@ class TrackList {
     else { const only = this.on.size === 1 && this.on.has(i); lists.forEach(l => { if (l.on.size) { l.on.clear(); l.draw(true); } }); if (!only) this.on.add(i); }
     this.last = i; this.draw(true); drawPicked(this);
   }
+  /* One row at a time is a stop for the Tab key. The arrow keys move between rows. */
+  settle(i) {
+    if (this.here === i) return;
+    this.here = i;
+    this.host.querySelectorAll(".track").forEach(r => { r.tabIndex = +r.dataset.i === i ? 0 : -1; });
+  }
+  focusRow(i) {
+    const at = this.shown.indexOf(i);
+    if (at < 0) return;
+    const y = stage.scrollTop + this.top() + at * ROW, bar = $("picked"), under = ROW + 8 + (bar.hidden ? 0 : bar.offsetHeight + 16);   // the bar of selected songs covers the last rows
+    if (y < stage.scrollTop + listTop()) stage.scrollTop = y - listTop() - 4; else if (y > stage.scrollTop + stage.clientHeight - under) stage.scrollTop = y - stage.clientHeight + under;
+    this.here = i; this.draw(true);
+    this.host.querySelector(`[data-i="${i}"]`)?.focus({ preventScroll: true });
+  }
+  /* Where the keyboard lands first: the row it left, the song that plays, or the top one on screen. */
+  enter() {
+    const playing = now()?.videoId, top = Math.ceil((listTop() - this.top()) / ROW), seen = i => { const y = this.top() + this.shown.indexOf(i) * ROW; return y >= listTop() - 1 && y < stage.clientHeight - ROW; };
+    const live = this.shown.find(i => playing && this.tracks[i].videoId === playing);
+    const goal = this.shown.includes(this.here) && seen(this.here) ? this.here : live != null && seen(live) ? live : this.shown[Math.max(0, Math.min(this.shown.length - 1, top))];
+    if (goal != null) this.focusRow(goal);
+    return goal != null;
+  }
+  key(e) {
+    const i = this.rowOf(e), at = this.shown.indexOf(i), onRow = e.target.classList.contains("track");
+    if (i == null || at < 0 || e.altKey) return;
+    if (e.key === "Enter" && onRow && canPlay(this.tracks[i])) { e.preventDefault(); e.stopPropagation(); return now()?.videoId === this.tracks[i].videoId ? toggle() : this.play(i); }
+    if (e.key === " " && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); this.on.has(i) ? this.on.delete(i) : this.on.add(i); this.last = i; this.draw(true); return drawPicked(this); }
+    const page = Math.max(1, Math.floor((stage.clientHeight - listTop()) / ROW) - 1), end = this.shown.length - 1;
+    const goal = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + page, PageUp: at - page, Home: 0, End: end }[e.key];
+    if (goal == null || e.ctrlKey || e.metaKey) return;
+    e.preventDefault(); e.stopPropagation();
+    if (goal < 0 && e.key === "ArrowUp" && $("find")) return $("find").focus();
+    const to = Math.max(0, Math.min(end, goal));
+    if (e.shiftKey && to !== at) {   // the selection grows with the cursor and shrinks when it turns back
+      const step = Math.sign(to - at);
+      for (let k = at; k !== to; k += step) { const next = this.shown[k + step]; if (this.on.has(this.shown[k]) && this.on.has(next)) this.on.delete(this.shown[k]); else { this.on.add(this.shown[k]); this.on.add(next); } }
+      this.last = this.shown[to]; drawPicked(this);
+    }
+    this.focusRow(this.shown[to]);
+  }
   all() { this.shown.forEach(i => this.on.add(i)); this.draw(true); drawPicked(this); }
   clear() { this.on.clear(); this.draw(true); drawPicked(this); }
   top() { return this.host.getBoundingClientRect().top - stage.getBoundingClientRect().top; }
@@ -64,17 +107,17 @@ class TrackList {
     if (!force && this.range === a + ":" + b) return;
     this.range = a + ":" + b;
     const focus = host.contains(document.activeElement) ? [document.activeElement.closest(".track")?.dataset.i, document.activeElement.dataset.do] : null;
-    const playing = now()?.videoId;
-    host.innerHTML = this.shown.slice(a, Math.max(a, b)).map((i, k) => {
+    const playing = now()?.videoId, drawn = this.shown.slice(a, Math.max(a, b)), stop = drawn.includes(this.here) ? this.here : drawn[Math.min(drawn.length - 1, Math.max(0, Math.ceil(top / ROW) - a))];
+    host.innerHTML = drawn.map((i, k) => {
       const t = this.tracks[i], name = esc(t.title), off = t.available === false, side = t.date || t.played || t.views || "";
-      return `<div class="track${this.hits?.has(i) ? " hit" : ""}${off ? " off" : ""}${this.on.has(i) ? " on" : ""}${playing && t.videoId === playing ? " now" : ""}" role="listitem" draggable="true" aria-setsize="${this.shown.length}" aria-posinset="${a + k + 1}" data-i="${i}" style="top:${(a + k) * ROW}px">
+      return `<div tabindex="${i === stop ? 0 : -1}" aria-label="${name}${t.artists ? ", " + esc(t.artists) : ""}${this.on.has(i) ? ", selected" : ""}" class="track${this.hits?.has(i) ? " hit" : ""}${off ? " off" : ""}${this.on.has(i) ? " on" : ""}${playing && t.videoId === playing ? " now" : ""}" role="listitem" draggable="true" aria-setsize="${this.shown.length}" aria-posinset="${a + k + 1}" data-i="${i}" style="top:${(a + k) * ROW}px">
         <span class="no"><span>${i + 1}</span>${canPlay(t) ? `<button data-do="play" aria-label="Play ${name}">${icon("play")}</button>` : ""}</span>${pic(t)}
         <div style="min-width:0"><div class="t" title="${name}">${t.explicit ? '<span class="tag" title="Explicit">E</span>' : ""}${mark(t.title, this.words, "title")}</div><div class="a">${this.words.length ? mark(t.artists, this.words, "artists", t) : people(t)}${off ? " (unavailable)" : t.plays ? `, ${plural(t.plays, "play")}` : ""}</div></div>
         <div class="al">${t.album ? t.albumId ? `<a href="${link("album", t.albumId)}">${mark(t.album, this.words, "album")}</a>` : mark(t.album, this.words, "album") : esc(side)}</div>
         <span class="rate${t.like === "LIKE" || t.like === "DISLIKE" ? " set" : ""}">${t.videoId ? `<button data-do="DISLIKE" aria-label="Dislike ${name}" aria-pressed="${t.like === "DISLIKE"}">${icon("dislike")}</button><button data-do="LIKE" aria-label="Like ${name}" aria-pressed="${t.like === "LIKE"}">${icon(t.like === "LIKE" ? "liked" : "like")}</button>` : ""}</span>
         <span class="d">${esc(t.duration)}</span><button class="icon-btn" data-do="more" aria-label="More for ${name}">${icon("dots")}</button></div>`;
     }).join("");
-    if (focus?.[0]) host.querySelector(`[data-i="${focus[0]}"] [data-do="${focus[1]}"]`)?.focus({ preventScroll: true });
+    if (focus?.[0]) host.querySelector(`[data-i="${focus[0]}"]${focus[1] ? ` [data-do="${focus[1]}"]` : ""}`)?.focus({ preventScroll: true });
   }
   jumpTo(i) {
     const at = this.shown.indexOf(i);
@@ -91,15 +134,17 @@ class TrackList {
     catch (e) { this.tracks.splice(from, 0, this.tracks.splice(to, 1)[0]); this.draw(true); problem(e); }
   }
 }
-stage.addEventListener("scroll", () => { lists.forEach(l => l.draw()); drawGroove(); }, { passive: true });
+stage.addEventListener("scroll", () => { lists.forEach(l => l.draw()); drawGroove(); drawFindNow(); }, { passive: true });
 
 /* ---------- selected songs ---------- */
 function drawPicked(list) {
   const el = $("picked"), n = list?.on.size || 0;
   el.hidden = !n;
   if (!n) return;
-  const removable = canRemove(list);
-  el.innerHTML = `<b>${fmt(n)} selected</b><button class="btn" data-p="play">Play</button>${n>=2?'<button class="btn" data-p="blend">Blend</button>':""}<button class="btn" data-p="next">Play next</button><button class="btn" data-p="queue">Queue</button><button class="btn" data-p="later">Listen later</button><button class="btn" data-p="add">Add to playlist</button><button class="btn" data-p="like">Like</button>${removable ? '<button class="btn" data-p="remove">Remove</button>' : ""}<button class="btn" data-p="all">All</button><button class="btn" data-p="x" aria-label="Clear selection">${icon("x")}</button>`;
+  const removable = canRemove(list), seconds = list.chosen().reduce((s, t) => s + (t.seconds || 0), 0);
+  const seen = el.scrollLeft;
+  el.innerHTML = `<button class="icon-btn" data-p="x" aria-label="Clear selection" title="Clear selection (Esc)">${icon("x")}</button><b>${fmt(n)} selected${seconds >= 60 ? `<small>${long(seconds)}</small>` : ""}</b><button class="btn" data-p="play">Play</button>${n>=2?'<button class="btn" data-p="blend">Blend</button>':""}<button class="btn" data-p="next">Play next</button><button class="btn" data-p="queue">Queue</button><button class="btn" data-p="later">Listen later</button><button class="btn" data-p="add">Add to playlist</button><button class="btn" data-p="like">Like</button>${removable ? '<button class="btn" data-p="remove">Remove</button>' : ""}${n < list.shown.length ? '<button class="btn" data-p="all" aria-label="Select all" title="Select all (Ctrl + A)">All</button>' : ""}`;
+  el.scrollLeft = seen;
   el.onclick = e => {
     const what = e.target.closest("[data-p]")?.dataset.p, picked = list.chosen();
     if (!what) return;

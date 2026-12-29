@@ -53,7 +53,7 @@ async function changeCollection(op,kind,params={}) {
     items[kind]=[...data.items,...items[kind].filter(x=>!added.has(x.id))];
   }
   collectionBadge();
-  if (kind==="pin") drawCrate();
+  if (kind==="pin") { drawCrate(); if (state.page.name==="library" && $("shelf-wall")) reload(); }
   if (op!=="rename" && (kind==="later" || kind==="moment")) invalidateMix(false);
   if (kind!=="pin") document.dispatchEvent(new CustomEvent("collectionchange",{detail:{op,kind}}));
   if (state.page.name==="saved") {

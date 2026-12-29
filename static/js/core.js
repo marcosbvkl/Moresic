@@ -85,13 +85,30 @@ async function attempt(fn, done) {
 }
 
 /* ---------- toasts ---------- */
+/* A note waits while the pointer or the keyboard is on it. Saying the same thing again replaces the first one. */
 function toast(text, action, run, bad) {
-  const el = document.createElement("div");
-  el.className = "toast" + (bad ? " bad" : ""); el.textContent = text;
-  if (action) { const b = document.createElement("button"); b.textContent = action; b.onclick = () => { el.remove(); run(); }; el.append(b); }
-  $("toasts").append(el);
-  while ($("toasts").childElementCount > 4) $("toasts").firstChild.remove();
-  setTimeout(() => el.remove(), action ? 12000 : bad ? 9000 : 5000);
+  const box = $("toasts"), el = document.createElement("div"), said = text + "|" + (action || "");
+  el.className = "toast" + (bad ? " bad" : ""); el.dataset.said = said;
+  el.innerHTML = `<span></span>${action ? "<button></button>" : ""}<button class="toast-x" aria-label="Dismiss">${icon("x")}</button>`;
+  el.firstChild.textContent = text;
+  if (action) { el.children[1].textContent = action; el.children[1].onclick = () => { dismiss(el); run(); }; }
+  el.lastChild.onclick = () => dismiss(el);
+  [...box.children].forEach(old => { if (old.dataset.said === said) old.remove(); });
+  box.append(el);
+  while (box.childElementCount > 4) box.firstChild.remove();
+  let left = action ? 12000 : bad ? 9000 : 5000, since = 0, timer = 0;
+  const countDown = () => { clearTimeout(timer); since = Date.now(); timer = setTimeout(() => dismiss(el), left); };
+  const hold = () => { clearTimeout(timer); if (since) left = Math.max(2500, left - (Date.now() - since)); since = 0; };
+  const release = () => { if (!el.matches(":hover, :focus-within")) countDown(); };
+  el.onpointerenter = hold; el.addEventListener("focusin", hold);
+  el.onpointerleave = release; el.addEventListener("focusout", () => setTimeout(release));
+  countDown();
+}
+function dismiss(el) {
+  if (!el.isConnected || el.inert) return;
+  if (calm.matches) return el.remove();
+  el.inert = true; el.classList.add("leaving");
+  setTimeout(() => el.remove(), 200);
 }
 const problem = e => { const m = e?.message || String(e); return /sign in|sign-in|expired/i.test(m) ? toast(m, "Settings", () => go("settings"), true) : toast(m, null, null, true); };
 function progress(text) {
@@ -173,9 +190,17 @@ function openMenu(at, items) {
 }
 function closeMenu() { if (!menu.hidden) { menu.hidden = true; menuFrom?.isConnected && menuFrom.focus({ preventScroll: true }); } }
 addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
+let spelled = "", spelledAt = 0;
 menu.addEventListener("keydown", e => {
-  const all = [...menu.querySelectorAll("button")], i = all.indexOf(document.activeElement);
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
+  const all = [...menu.querySelectorAll("button")], i = all.indexOf(document.activeElement), n = all.length;
+  const goal = { ArrowDown: (i + 1) % n, ArrowUp: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+  if (goal != null) { e.preventDefault(); all[goal].focus(); }
+  else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.altKey && !e.metaKey) {   // letters find an item by its name
+    e.preventDefault();
+    spelled = Date.now() - spelledAt < 700 ? spelled + fold(e.key) : fold(e.key); spelledAt = Date.now();
+    const from = spelled.length > 1 ? i : i + 1;
+    [...all.slice(from), ...all.slice(0, from)].find(b => fold(b.textContent.trim()).startsWith(spelled))?.focus();
+  }
   if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); closeMenu(); }
   e.stopPropagation();
 });

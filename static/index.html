@@ -83,7 +83,7 @@
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z"/></symbol>
   <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h10M17 12v7l4-3.500z"/></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="3"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.8"/><path d="M10.390 5.290 10.630 2.800A9.300 9.300 0 0 1 13.370 2.800L13.610 5.290A6.900 6.900 0 0 1 15.610 6.120L17.530 4.520A9.300 9.300 0 0 1 19.480 6.470L17.880 8.390A6.900 6.900 0 0 1 18.710 10.390L21.200 10.630A9.300 9.300 0 0 1 21.200 13.370L18.710 13.610A6.900 6.900 0 0 1 17.880 15.610L19.480 17.530A9.300 9.300 0 0 1 17.530 19.480L15.610 17.880A6.900 6.900 0 0 1 13.610 18.710L13.370 21.200A9.300 9.300 0 0 1 10.630 21.200L10.390 18.710A6.900 6.900 0 0 1 8.390 17.880L6.470 19.480A9.300 9.300 0 0 1 4.520 17.530L6.120 15.610A6.900 6.900 0 0 1 5.290 13.610L2.800 13.370A9.300 9.300 0 0 1 2.800 10.630L5.290 10.390A6.900 6.900 0 0 1 6.120 8.390L4.520 6.470A9.300 9.300 0 0 1 6.470 4.520L8.390 6.120A6.900 6.900 0 0 1 10.390 5.290z"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
   <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></symbol>
@@ -185,7 +185,7 @@
     <div class="transport">
     <div class="p-keys">
       <button class="icon-btn" id="b-shuffle" aria-label="Shuffle" title="Shuffle (S)" aria-pressed="false"><svg class="ico"><use href="#i-shuffle"/></svg></button>
-      <button class="icon-btn" id="b-prev" aria-label="Previous" title="Previous (Shift + Left)"><svg class="ico"><use href="#i-prev"/></svg></button>
+      <button class="icon-btn" id="b-prev" aria-label="Previous" title="Previous, or back to the start (Shift + Left)"><svg class="ico"><use href="#i-prev"/></svg></button>
       <button class="play-btn" id="b-play" aria-label="Play" title="Play or pause (Space)"><svg class="ico"><use href="#i-play"/></svg></button>
       <button class="icon-btn" id="b-next" aria-label="Next" title="Next (Shift + Right)"><svg class="ico"><use href="#i-next"/></svg></button>
       <button class="icon-btn" id="b-repeat" aria-label="Repeat: off" title="Repeat (R)" aria-pressed="false"><svg class="ico"><use href="#i-repeat"/></svg></button>
@@ -194,12 +194,12 @@
     </div>
     <div class="p-more">
       <button type="button" id="classic-time" title="Show remaining time">0:00 / 0:00</button>
-      <button class="icon-btn speed" id="b-speed" aria-label="Speed" title="Speed">1x</button>
+      <button class="icon-btn speed" id="b-speed" aria-label="Speed" title="Speed">1×</button>
       <button class="icon-btn" id="b-sleep" aria-label="Sleep timer" title="Sleep timer" aria-pressed="false"><svg class="ico"><use href="#i-moon"/></svg></button>
       <button class="icon-btn" id="b-mini" aria-label="Small player" title="Small player" hidden><svg class="ico"><use href="#i-mini"/></svg></button>
       <button class="icon-btn" id="b-lyrics" aria-label="Lyrics" title="Lyrics"><svg class="ico"><use href="#i-lyrics"/></svg></button>
       <button class="icon-btn" id="b-queue" aria-label="Queue" title="Queue (Q)"><svg class="ico"><use href="#i-queue"/></svg></button>
-      <div class="vol"><button class="icon-btn" id="b-mute" aria-label="Mute" title="Mute (M)"><svg class="ico"><use href="#i-vol"/></svg></button><input id="volume" type="range" min="0" max="100" aria-label="Volume"></div>
+      <div class="vol"><button class="icon-btn" id="b-mute" aria-label="Mute" title="Mute (M)"><svg class="ico"><use href="#i-vol"/></svg></button><input id="volume" type="range" min="0" max="100" aria-label="Volume"><output id="vol-tip" for="volume" aria-hidden="true"></output></div>
       <button class="icon-btn" id="b-options" aria-label="Player options" title="Player options"><svg class="ico"><use href="#i-dots"/></svg></button>
       <a class="icon-btn" id="b-now" href="#/now" aria-label="Now playing" title="Now playing (N)"><svg class="ico"><use href="#i-full"/></svg></a>
     </div>

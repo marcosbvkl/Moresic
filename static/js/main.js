@@ -34,6 +34,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (el === $("find")) { el.value = ""; applyFilter(); el.blur(); } else if (!dialog.open) state.list?.clear(); return; }
   if (typing || dialog.open || !menu.hidden) return;
   if ((e.ctrlKey || e.metaKey) && e.key === "a" && state.list) { e.preventDefault(); return state.list.all(); }
+  if ((e.ctrlKey || e.metaKey) && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); return nudgeVolume(e.key === "ArrowUp" ? 5 : -5); }
   if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); return e.key === "ArrowLeft" ? history.back() : history.forward(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const onButton = el?.matches?.("button, a, summary, input, [role='button'], [role='slider']");
@@ -41,15 +42,19 @@ document.addEventListener("keydown", e => {
     " ": () => !onButton && toggle(), "/": () => { $("q").focus(); $("q").select(); }, f: () => $("find")?.focus(), d: () => draftDJ(),
     m: () => mute(), l: () => now() && rate(now(), "LIKE"), s: () => setShuffle(!player.shuffle), r: () => $("b-repeat").click(), n: () => $("b-now").click(), q: () => togglePanel("queue"), y: () => togglePanel("lyrics"), "?": showKeys,
     b: () => now() && (e.shiftKey ? toggleLater(now()) : bookmarkMoment()),
+    "+": () => nudgeVolume(5), "=": () => nudgeVolume(5), "-": () => nudgeVolume(-5),
     Delete: () => canRemove(state.list) && state.list.on.size && removeSongs(state.list.chosen(), state.list),
     ArrowRight: () => e.shiftKey ? next() : el?.type !== "range" && seek(player.time + 10), ArrowLeft: () => e.shiftKey ? previous() : el?.type !== "range" && seek(player.time - 10),
   };
+  // With nothing else in focus, the arrows go into the list of songs on the page.
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (el === document.body || el === stage)) { if (state.list?.enter()) e.preventDefault(); return; }
+  if (/^\d$/.test(e.key) && el?.type !== "range") { if (now() && player.length) { e.preventDefault(); seek(player.length * e.key / 10); } return; }
   const run = keys[e.key] || keys[e.key.toLowerCase()];
   if (!run || (e.key === " " && onButton) || (e.key.startsWith("Arrow") && el?.type === "range")) return;
   e.preventDefault(); run();
 });
 new ResizeObserver(refit).observe(stage);
-document.fonts?.ready.then(() => fitTitle());
+document.fonts?.ready.then(() => { fitTitle(); showChosen(); });   // the real letters are wider than the ones shown before them
 addEventListener("hashchange", route);
 
 /* ---------- start ---------- */

@@ -20,6 +20,13 @@
 .picked > * { flex:none; white-space:nowrap; }
 .picked [data-p="blend"] { color:var(--gold); font-weight:720; }
 
+/* The Library's shelves */
+.shelf-tools { margin-top:20px; }
+.shelf-tools .field { flex:0 1 232px; margin-left:auto; }
+.shelf-tools > .tally { margin-left:auto; }
+.shelf-count { margin-top:18px; color:var(--mute); font-size:13px; }
+.shelf-count + div > .wall { margin-top:12px !important; }
+.inner-shelves { margin-top:15px; }
 .saved-tools { justify-content:space-between; gap:12px; margin:23px 0; }
 .saved-tools .field { margin-left:auto; flex:1 1 180px; max-width:340px; }
 .saved-tools .tally { font-size:12px; color:var(--mute); white-space:nowrap; }
@@ -64,6 +71,7 @@
   .saved-tools { gap:9px; flex-wrap:wrap; }
   .saved-tools .field { margin-left:0; max-width:none; }
   .saved-tools .tally { display:none; }
+  .shelf-tools .field { flex:1 1 170px; margin-left:0; }
   .resume-saved { grid-template-columns:45px minmax(0,1fr) auto; }
   .saved-page .chips { flex-wrap:wrap; }
   .saved-page .chip { padding-inline:10px; font-size:12px; }

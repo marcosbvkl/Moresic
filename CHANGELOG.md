@@ -1,12 +1,43 @@
 # Changelog
 
-## Unreleased
+## [5.2.0](https://github.com/marcosbvkl/Moresic/releases/tag/v5.2.0) · 2026-12-29
+
+### Library and playlists
+
+- Filter playlists by name and sort them from A to Z or by number of songs. The sidebar uses the same order and pinned playlists stay on top.
+- Podcasts and uploads group their shelves under tabs. The tabs stay in place while a shelf loads or fails, and a narrow window scrolls to the chosen one.
+- **Now playing** in a playlist leads back to the current song when it is out of sight or filtered out.
+- The bar for selected songs shows their total length and keeps **Clear selection** in view.
+- Fixed the gold column of a playlist staying on the previous song after a track change.
+
+### Keyboard and quick actions
+
+- Song lists follow the arrow keys, Page Up and Page Down, Home and End. Enter plays, Shift with the arrows selects a range, and Ctrl + Space selects one song.
+- Quick actions accept typed orders such as `volume 40`, `1.5x`, `sleep 20` and `2:10`. Names that begin with your letters come first.
+- + and − change the volume, and the number keys jump to a tenth of the song. Menus find an item by its first letters.
+- The shortcut sheet is grouped by task.
+
+### Search, player and gallery
 
 - Albums search prioritizes exact artist credits, labels albums, EPs and singles, and offers a release filter. Device matches remain available during slow searches and retries. [Search timings](docs/ARCHITECTURE.md#search-timings) separate provider waits, local service work, browser overhead and rendering.
 - Added a visible Now playing link, labeled view controls and Quick actions for Deck, Temple, Coast, Lyrics and Focus. Opening full-size lyrics switches a duplicate sidebar to Queue and keeps synced line tracking.
-- Enlarged navigation targets and metadata. Both desktop sidebars can be resized by dragging or using the keyboard.
+- Unmuting after dragging the volume to zero returns to the last audible level. The Next button names the song that follows.
 - Added a viewer shortcut guide and reduced motion to the sculpture gallery. Switching scenery preserves an unconfirmed DJ preview.
+
+### Interface
+
+- Both desktop sidebars can be resized by dragging or using the keyboard. Navigation targets and metadata are larger.
+- **Settings** has links to its sections and a **Check for updates** button. Moresic contacts GitHub only when you press it or ask the DJ.
+- Notes can be dismissed, wait while you point at them, and no longer stack when they repeat.
+- Figures sit on the line in every typeface, and menus match the marble and Studio finishes in both color schemes.
+
+### Project and verification
+
 - Added the [PolyForm Noncommercial License 1.0.0](LICENSE.md), which allows use, changes and sharing for noncommercial purposes, and a [notice](NOTICE.md) covering third-party materials.
+- [tools/verify.ps1](tools/verify.ps1) runs independent parts side by side and accepts `-Only` to pick browser suites.
+- Added a [controls suite](tests/ui/controls.cjs), and a [script](tests/ui/previews.cjs) that redraws the pictures in this repository.
+
+[Compare 5.1.1 and 5.2.0](https://github.com/marcosbvkl/Moresic/compare/v5.1.1...v5.2.0)
 
 ## [5.1.1](https://github.com/marcosbvkl/Moresic/releases/tag/v5.1.1) · 2026-12-27
 

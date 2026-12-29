@@ -24,7 +24,7 @@ from typing import Any, Callable
 import requests
 from ytmusicapi.models.content.enums import PlaylistSortOrder, PlaylistVoteEditOptions
 
-from . import ai, bridge, collection, matching, search as finder
+from . import VERSION, ai, bridge, collection, matching, search as finder
 from . import for_you, listening, music_history, recommendations as discovery, stations
 from .cache import SPOILS, pages
 from .core import DATA_DIR, SETTINGS, AppError, fold, load_json, save_json, settings
@@ -1938,6 +1938,32 @@ _remote("open_page", "Show a page of the app to the user.", "Opened a page", "pa
                 "sound", "settings", "now"),
         id=_s("Id for playlist, album, artist, podcast or mood, a library section, or the text for search"))
 _remote("show_panel", "Switch the side panel.", "Switched the panel", "panel", panel=_s("", "dj", "queue", "lyrics", "related"))
+
+
+RELEASES = "https://github.com/marcosbvkl/Moresic/releases"
+LATEST = "https://api.github.com/repos/marcosbvkl/Moresic/releases/latest"
+
+
+def _version(text: str) -> tuple[int, ...]:
+    """1.2.3 as numbers, so 5.10 comes after 5.9. Anything else counts as nothing."""
+    found = re.fullmatch(r"v?(\d+(?:\.\d+){0,3})", str(text or "").strip())
+    return tuple(int(n) for n in found[1].split(".")) if found else ()
+
+
+@action("Look on the project's public release page for a newer version of Moresic. Nothing is downloaded or installed.")
+def check_for_updates(ctx):
+    ctx.step("Looking for a newer version")
+    try:
+        r = requests.get(LATEST, headers={"User-Agent": "Moresic", "Accept": "application/vnd.github+json"}, timeout=10)
+        r.raise_for_status()
+        latest = _version(r.json().get("tag_name"))
+    except (requests.RequestException, ValueError, AttributeError):
+        raise AppError("GitHub could not be reached. Try again in a while.") from None
+    if not latest:
+        raise AppError("The release page gave an answer Moresic does not understand.")
+    newer, name = latest > _version(VERSION), ".".join(map(str, latest))
+    return ({"installed": VERSION, "latest": name, "newer": newer, "url": f"{RELEASES}/tag/v{name}"},
+            f"Version {name} is out" if newer else "Moresic is up to date")
 
 
 @action("Save what is in the player queue as a new private playlist.", "title", ui=False, title=_s())

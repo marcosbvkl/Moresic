@@ -13,6 +13,9 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
+
+import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fake import FakeAI, FakeYouTube, connect, song  # noqa: E402  (first: it redirects the app to a scratch folder)
@@ -608,6 +611,40 @@ class Sound(unittest.TestCase):
             self.assertRegex(JS["desktop"], rf"\b{name}\b")
 
 
+class Updates(unittest.TestCase):
+    """Moresic asks GitHub only when it is told to, and never sends anything about the user."""
+
+    def look(self, answer=None, error=None, status=200):
+        reply = requests.Response()
+        reply.status_code, reply._content = status, json.dumps(answer).encode()
+        with mock.patch.object(actions.requests, "get", side_effect=error, return_value=reply) as get:
+            try:
+                return do("check_for_updates")
+            finally:
+                self.assertEqual(get.call_count, 1)
+                self.assertEqual(get.call_args.args, (actions.LATEST,))
+                self.assertEqual(get.call_args.kwargs["headers"]["User-Agent"], "Moresic")
+
+    def test_a_newer_version_is_found_by_number_not_by_letter(self):
+        with mock.patch.object(actions, "VERSION", "5.9.9"):
+            out = self.look({"tag_name": "v5.10.0", "html_url": "https://evil.example"})
+        self.assertEqual(out, {"installed": "5.9.9", "latest": "5.10.0", "newer": True, "url": f"{actions.RELEASES}/tag/v5.10.0"})
+
+    def test_the_same_or_an_older_version_is_no_news(self):
+        for tag in (f"v{actions.VERSION}", "v1.0.0"):
+            self.assertFalse(self.look({"tag_name": tag})["newer"], tag)
+
+    def test_no_connection_and_strange_answers_are_explained(self):
+        for case in ({"error": requests.ConnectionError("no route")}, {"error": requests.Timeout()}, {"answer": {}, "status": 403}, {"answer": []}, {"answer": {}}, {"answer": {"tag_name": "<b>v9</b>"}}):
+            with self.subTest(case), self.assertRaisesRegex(AppError, "GitHub|release page"):
+                self.look(**case)
+
+    def test_the_dj_can_look_too_and_starting_the_app_does_not(self):
+        self.assertTrue(ACTIONS["check_for_updates"].ui and ACTIONS["check_for_updates"].agent)
+        self.assertEqual({p for p, text in JS.items() if 'act("check_for_updates")' in text}, {"settings"})
+        self.assertNotIn("check_for_updates", (ROOT / "app.py").read_text("utf-8"))
+
+
 class Wiring(unittest.TestCase):
     """The halves of the app must agree on names."""
 
@@ -640,6 +677,16 @@ class Wiring(unittest.TestCase):
                 if page.suffix == ".css":
                     for font in re.findall(r"url\(['\"]?([\w./-]+\.woff2)", text):
                         self.assertTrue((page.parent / font).is_file(), f"{page} names {font}")
+
+    def test_every_file_names_the_same_version(self):
+        version = actions.VERSION
+        for name, pattern in {
+            "tools/build.ps1": r'ersion = "([\d.]+)"', "shell/App.cs": r'Assembly\w*Version\("([\d.]+)"\)', "shell/app.manifest": r'<assemblyIdentity version="([\d.]+)"',
+            "tests/ui/fixture.cjs": r'version:"([\d.]+)"', "Moresic.bat": r"Moresic-Setup-([\d.]+)\.exe",
+        }.items():
+            found = re.findall(pattern, (ROOT / name).read_text("utf-8"))
+            self.assertTrue(found, name)
+            self.assertLessEqual(set(found), {version, version + ".0"}, name)
 
     def test_every_player_tool_exists_in_the_page(self):
         source = (ROOT / "moresic" / "actions.py").read_text("utf-8")

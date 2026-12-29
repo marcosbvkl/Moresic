@@ -26,8 +26,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Moresic")]
 [assembly: AssemblyProduct("Moresic")]
-[assembly: AssemblyVersion("5.1.1.0")]
-[assembly: AssemblyFileVersion("5.1.1.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 
 namespace Moresic;
 

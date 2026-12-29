@@ -267,7 +267,8 @@ async function externalHistory(browser) {
   } finally {await context.close();}
 }
 
-(async()=>{
+module.exports={stats};
+if (require.main===module) (async()=>{
   const browser=await launch();
   try {
     await dashboard(browser);

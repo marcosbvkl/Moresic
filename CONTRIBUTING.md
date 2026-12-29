@@ -32,9 +32,13 @@ node build/qa/node_modules/playwright/cli.js install chromium --only-shell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify.ps1
 ```
 
-For a quicker check, append `-Suite python`, `-Suite browser` or `-Suite audit`. The script runs from the repository root and temporarily clears `MORESIC_HOME` so fixtures can choose a disposable profile. When running individual test files directly, use a fresh terminal with that variable unset.
+The script runs independent parts side by side and picks a number that suits the free memory and processor. For a quicker check, append `-Suite python`, `-Suite browser`, `-Suite audit` or a list of browser suites such as `-Only controls,search`. Use `-Jobs 1` to run one part at a time. The script runs from the repository root and temporarily clears `MORESIC_HOME` so fixtures can choose a disposable profile. When running individual test files directly, use a fresh terminal with that variable unset.
 
 See [verification](docs/VERIFICATION.md) for individual browser commands, rendering requirements and the release test matrix.
+
+### Redraw the pictures
+
+`node tests/ui/previews.cjs` draws the images in [docs/previews](docs/previews/) with a fictional account and artwork from the app. Add names such as `home deck` to draw only those.
 
 ## Build the desktop app
 
@@ -44,7 +48,7 @@ On Windows x64 with Python installed, run the following from the repository root
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
 ```
 
-The build downloads compiler, WebView2 and NSIS tools into `build/tools` as needed. PyInstaller packages the Python service and the files in `static/`. The output is `dist/Moresic-Setup-5.1.1.exe`. The build script also accepts `-Only brain`, `-Only shell` and `-Only setup` for individual stages. Build both the service and shell before running the installer stage.
+The build downloads compiler, WebView2 and NSIS tools into `build/tools` as needed. PyInstaller packages the Python service and the files in `static/`. The output is `dist/Moresic-Setup-5.2.0.exe`. The build script also accepts `-Only brain`, `-Only shell` and `-Only setup` for individual stages. Build both the service and shell before running the installer stage.
 
 Three.js, fonts, models and posters are already bundled. See [artwork credits](docs/assets/ARTWORK.md) and [scene generation](docs/assets/SCENES.md) when changing those assets.
 

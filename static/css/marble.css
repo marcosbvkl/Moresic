@@ -116,7 +116,7 @@ html[data-player="marble"] { --player-height:100px; }
 [data-player="marble"] .transport, [data-player="marble"] .timeline { display:contents; }
 [data-player="marble"] :is(#clock,#length) { display:none; }
 [data-player="marble"] #classic-time {
-  display:block; color:var(--mute); font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap;
+  display:block; color:var(--mute); font-size:14px; --nums:lining-nums tabular-nums; white-space:nowrap;
   margin-right:6px; height:34px; flex:none;
 }
 [data-player="marble"] #classic-time:hover { color:var(--gold); }
@@ -160,7 +160,7 @@ html[data-player="marble"] { --player-height:100px; }
 }
 [data-player="marble"] .player .play-btn:enabled:hover { filter:brightness(1.08) saturate(1.06); }
 [data-player="marble"] .player .play-btn .ico { width:25px; height:25px; }
-[data-player="marble"] .p-more .speed { font-size:14px; font-weight:700; }
+[data-player="marble"] .p-more .speed { font-size:15px; font-weight:700; }
 [data-player="marble"] .p-more .vol { margin:0; gap:0; }
 [data-player="marble"] .vol input[type=range] { width:92px; }
 [data-player="marble"] .vol input[type=range]::-webkit-slider-runnable-track {
@@ -173,7 +173,7 @@ html[data-player="marble"] { --player-height:100px; }
 @media(min-width:1025px) {
   [data-player="marble"] .player .rate [data-rate="DISLIKE"] { display:grid; }
 }
-@media(min-width:901px) and (max-width:1549px) {
+@media(min-width:901px) and (max-width:1339px) {
   [data-player="marble"] .player :is(#b-queue,#b-lyrics) { display:none; }
 }
 @media(min-width:901px) and (max-width:1240px) {

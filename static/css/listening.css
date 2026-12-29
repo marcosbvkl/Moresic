@@ -18,7 +18,7 @@
 .history-who button:hover,.history-saved button:hover { text-decoration:underline; text-underline-offset:3px; }
 .history-who .ico { width:15px; height:15px; }
 #history-result { margin:5px 0 12px; color:var(--mute); font-size:13px; }
-.history-summary { position:relative; isolation:isolate; overflow:hidden; border-radius:14px; padding:18px 21px 15px; color:#fffbf0; background:linear-gradient(115deg,#11363b,#205555); font-variant-numeric:tabular-nums; }
+.history-summary { position:relative; isolation:isolate; overflow:hidden; border-radius:14px; padding:18px 21px 15px; color:#fffbf0; background:linear-gradient(115deg,#11363b,#205555); --nums:lining-nums tabular-nums; }
 .history-summary::before { content:""; position:absolute; z-index:-1; width:220px; height:220px; top:-113px; right:-20px; border-radius:50%; background:repeating-radial-gradient(circle,transparent 0 5px,#bef3e214 5px 6px); mask-image:linear-gradient(to top,transparent 9%,#000 36%); }
 .history-summary strong { font:620 36px/1.15 var(--display); letter-spacing:-.025em; }
 .history-summary dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; border-top:1px solid #defffa40; margin:14px 0 0; padding-top:11px; }
@@ -62,7 +62,7 @@
   margin-inline: auto;
   --listen-space: clamp(19px, 3.1cqi, 36px);
   --listen-accent: #317573;
-  font-variant-numeric: tabular-nums;
+  --nums:lining-nums tabular-nums;
 }
 [data-look="night"] .listening-page { --listen-accent: #8bcac0; }
 .listen-header, .listen-title, .listen-toolbar, .listen-amount, .listen-actions {

@@ -88,7 +88,7 @@
 .discovery-hero .icon-btn:hover { color:#fff; background:#ffffff29; }
 .spot-step {
   position:absolute;right:clamp(14px,3cqi,36px); bottom:clamp(11px,1.65cqi,20px); gap:6px;
-  background:#071e29bb; border-radius:24px; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; align-items:center;
+  background:#071e29bb; border-radius:24px; font-size:11px; font-weight:700; --nums:lining-nums tabular-nums; align-items:center;
 }
 .spot-step .icon-btn { width:32px; height:32px; }
 .spot-step .ico { width:16px; height:16px; }

@@ -305,8 +305,22 @@ function seek(s) {
   if (player.loop?.end && (player.time<player.loop.start || player.time>player.loop.end)) player.loop=null;
   drawTime(); drawLyricLine(true); remember();
 }
-function setVolume(v) { player.volume = Math.round(Math.max(0, Math.min(100, v))); player.muted = false; applySound(); }
-function mute(on = !player.muted) { player.muted = on; applySound(); }
+const silent = () => player.muted || !player.volume;
+let lastLoud = player.volume || 50;   // what unmuting goes back to when the slider was pulled down to nothing
+function setVolume(v) { player.volume = Math.round(Math.max(0, Math.min(100, v))); if (player.volume) lastLoud = player.volume; player.muted = false; applySound(); showVolume(); }
+function mute(on = !silent()) { player.muted = on; if (!on && !player.volume) player.volume = lastLoud; applySound(); }
+/* The keys, the wheel and the DJ change the volume without a hand on the slider, so the new value is shown for a moment. */
+let volumeSoon = 0;
+function showVolume() {
+  const tip = $("vol-tip"), slide = $("volume");
+  tip.style.setProperty("--thumb", slide.offsetLeft + 8 + (slide.offsetWidth - 16) * player.volume / 100 + "px");
+  tip.textContent = player.volume + "%"; tip.classList.add("on");
+  clearTimeout(volumeSoon); volumeSoon = setTimeout(() => tip.classList.remove("on"), 1100);
+}
+function nudgeVolume(step) {
+  setVolume((player.muted ? 0 : player.volume) + step);
+  if (!$("volume").offsetWidth) toast(`Volume ${player.volume}%`);
+}
 function applySound() { try { [reel(), player.fade && player.reels[player.fade.from]].forEach(r => r && (player.muted ? r.mute() : r.unMute())); if (!player.fade) reel().setVolume(loud()); } catch { /* not loaded yet */ } drawPlayer(); }
 function setSpeed(v) { player.speed = Math.max(.25, Math.min(2, v)); try { reel().setPlaybackRate(player.speed); } catch { /* not loaded yet */ } drawPlayer(); }
 function setRepeat(mode) { player.repeat = mode; drawPlayer(); }
@@ -411,7 +425,7 @@ addEventListener("pagehide", () => {
 /* ---------- drawing ---------- */
 function songChanged() {
   drawSong(); queueChanged(); drawPlayer(); lists.forEach(l => l.draw(true)); markShorts();
-  drawHello();
+  drawHello(); drawGroove(); drawFindNow();
   const t = now();
   document.title = t ? `${t.title}, ${t.artists}` : "Moresic";
   if (state.page.name === "now") showNow();
@@ -428,6 +442,11 @@ function drawSong() {
     <div class="rate"><button class="icon-btn" data-rate="LIKE" aria-label="Like" title="Like (L)" aria-pressed="${t.like === "LIKE"}">${icon(t.like === "LIKE" ? "liked" : "like")}</button><button class="icon-btn" data-rate="DISLIKE" aria-label="Dislike" title="Dislike" aria-pressed="${t.like === "DISLIKE"}">${icon("dislike")}</button><button class="icon-btn" id="p-dots" aria-label="More for this song" title="More">${icon("dots")}</button></div>`
     : `<a class="idle" href="#/mix">${missingPic("moresic")}<span><b>Ready to listen?</b><small>Open your daily mix</small></span></a>`;
 }
+/* The Next button says what it leads to. */
+function nameNext() {
+  const t = now() && upNext();
+  $("b-next").title = `Next${t ? `: ${t.title}${t.artists ? " by " + t.artists : ""}` : ""} (Shift + Right)`;
+}
 let mixDrawing="";
 function drawPlayer() {
   const t = now(), b = $("b-play");
@@ -436,9 +455,10 @@ function drawPlayer() {
   ["b-prev", "b-next"].forEach(id => { $(id).disabled = !t; });
   $("b-shuffle").setAttribute("aria-pressed", player.shuffle);
   $("b-repeat").setAttribute("aria-pressed", player.repeat !== "off"); $("b-repeat").setAttribute("aria-label", `Repeat: ${player.repeat}`); $("b-repeat").innerHTML = icon(player.repeat === "one" ? "repeat1" : "repeat");
-  $("b-mute").innerHTML = icon(player.muted || !player.volume ? "mute" : "vol"); $("b-mute").setAttribute("aria-label", player.muted ? "Unmute" : "Mute"); $("volume").value = player.muted ? 0 : player.volume;
+  $("b-mute").innerHTML = icon(silent() ? "mute" : "vol"); $("b-mute").setAttribute("aria-label", silent() ? "Unmute" : "Mute"); $("b-mute").title = (silent() ? "Unmute" : "Mute") + " (M)"; $("volume").value = player.muted ? 0 : player.volume;
   $("volume").style.setProperty("--amount",$("volume").value+"%");
-  $("b-speed").textContent = player.speed + "x"; $("b-sleep").setAttribute("aria-pressed", !!(player.sleepAt || player.sleepAfter));
+  nameNext();
+  $("b-speed").textContent = player.speed + "×"; $("b-speed").classList.toggle("changed", player.speed !== 1); $("b-sleep").setAttribute("aria-pressed", !!(player.sleepAt || player.sleepAfter));
   $("b-sleep").title = player.sleepAt ? `Stops in ${Math.max(1, Math.round((player.sleepAt - Date.now()) / 60000))} min` : player.sleepAfter ? "Stops after this song" : "Sleep timer";
   document.body.classList.toggle("playing", player.playing);
   if (!state.chat) $("dj-status").textContent = t && player.playing ? `Playing ${t.title}` : "Ready when you are";
@@ -579,7 +599,7 @@ function playbackMenu(at) {
     {icon:"moon",text:$("b-sleep").title,run:()=>sleepMenu(at)},
     t && player.length>0 && {icon:"repeat",text:loopTitle(),run:loopMoment},
     player.loop && !player.loop.end && {icon:"x",text:"Cancel loop",run:()=>{player.loop=null;drawTime();}},
-    {icon:player.muted?"mute":"vol",text:player.muted?"Unmute":"Mute",run:()=>mute()},
+    {icon:silent()?"mute":"vol",text:silent()?"Unmute":"Mute",run:()=>mute()},
     native && {icon:"mini",text:"Small player",run:()=>$("b-mini").click()},
     t && {icon:"panel",text:document.body.classList.contains("focused")?"Exit focus mode":"Focus mode",run:()=>focusMode()},
   ]);

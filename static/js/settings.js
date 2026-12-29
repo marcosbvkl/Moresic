@@ -141,10 +141,24 @@ function showSetup() {
 /* ---------- settings ---------- */
 const choiceRow = (name, title, text, options) => `<label class="opt"><span><b>${title}</b><small>${text}</small></span><select data-choice="${name}">${options.map(([v, t]) => `<option value="${v}"${v === state.settings[name] ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
 const toggleRow = (name, title, text) => `<label class="opt"><span><b>${title}</b><small>${text}</small></span><input class="switch" type="checkbox" data-set="${name}"${state.settings[name] ? " checked" : ""}></label>`;
+const SETTING_PARTS = [["look", "Appearance"], ["music", "YouTube Music"], ["dj", "AI DJ"], ["play", "Playing"], ["taste", "Recommendations"], ["app", "Moresic"]];
+/* Looks at the project's public release page. It says what is there and leaves the installing to you. */
+async function checkForUpdates() {
+  const say = text => { if ($("update-msg")) $("update-msg").textContent = text; }, busy = on => { if ($("update")) $("update").disabled = on; };
+  await wait(0);   // the quick actions open the page in the same breath
+  busy(true); say("Asking GitHub.");
+  try {
+    const r = await act("check_for_updates");
+    say(r.newer ? `Version ${r.latest} is ready to download. Your profile stays as it is when you install it.` : `You have the latest version.`);
+    if (r.newer && $("update-acts")) $("update-acts").innerHTML = `<a class="btn flood" href="${esc(r.url)}" target="_blank" rel="noopener">See version ${esc(r.latest)} ${icon("out")}</a>`;
+  } catch (e) { say(e.message); }
+  finally { busy(false); }
+}
 function showSettings(section) {
   const s = state.settings;
   if (!state.status) return;
   stage.innerHTML = `<div class="page settings"><h1>Settings</h1>
+    <nav class="chips" id="set-nav" aria-label="Settings sections">${SETTING_PARTS.map(([id, text]) => `<a class="chip" href="#/settings/${id}">${text}</a>`).join("")}</nav>
     <section id="set-look"><h2>Appearance</h2>
       <div class="style-picks" role="group" aria-label="Interface finish">
         ${SURFACES.map(([key,text])=>`<button data-surface-choice="${key}" aria-pressed="${key===rootEl.dataset.surface}"><span class="style-demo"><i></i>${icon("prev")}${icon("play")}${icon("next")}</span><span>${text}${icon("check")}</span></button>`).join("")}
@@ -153,7 +167,7 @@ function showSettings(section) {
       ${choiceRow("theme", "Color scheme", "Light or dark, with Carrara and black marble in the Marble finish.", [["day", "Light"], ["night", "Dark"], ["auto", "Follow the clock"]])}
       ${choiceRow("scenery", "Scene motion", "Use still scenes or switch off 3D to save power.", [["moving", "Animated"], ["still", "Still"], ["off", "Off"]])}
       ${choiceRow("quality", "Graphics quality", "Auto adjusts 3D detail for your device.", QUALITY_OPTIONS)}
-      <a href="#/gallery" class="opt gallery-link"><span><b>Sculpture gallery</b><small>Explore the collection in 3D and design your DJ.</small></span>${icon("full")}</a></section>
+      <a href="#/gallery" class="opt gallery-link"><span><b>Sculpture gallery</b><small>Explore the collection in 3D and design your DJ.</small></span>${icon("fwd")}</a></section>
     <section id="set-music"><h2>YouTube Music</h2><div id="s-music"></div></section>
     <section id="set-dj"><h2>AI DJ</h2><div id="s-key"></div>
       <div class="form" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><label><span>Model</span><select class="model-too"></select></label><label><span>Thinking</span><select class="effort-too"></select></label></div>
@@ -168,6 +182,7 @@ function showSettings(section) {
       ${toggleRow("lyrics_fallback", "Look for lyrics on LRCLIB too", "Used when YouTube Music has no timed lyrics. Sends the song's title, artist and length to lrclib.net, nothing about you.")}</section>
     <section id="set-taste"><h2>Tune your recommendations</h2><p>Pick artists you like and YouTube Music suggests more like them.</p><div class="row"><button class="btn quiet" id="taste">Choose artists</button></div></section>
     <section id="set-app"><h2>Moresic</h2>${native ? toggleRow("close_to_tray", "Keep playing when the window is closed", "Moresic waits by the clock. Right-click it there to quit.") + toggleRow("start_with_windows", "Start with Windows", "It starts quietly by the clock.") + toggleRow("notify", "Announce songs", "A silent Windows notification when a new song starts and Moresic is in the background.") : ""}
+      <div class="opt" id="about-app"><span><b>Version ${esc(state.status.version || "")}</b><small id="update-msg" role="status">Moresic asks GitHub for a newer version only when you press the button.</small></span><span id="update-acts"><button class="btn quiet" id="update">Check for updates</button></span></div>
       <div class="row"><button class="btn quiet" id="keys">Keyboard shortcuts</button><a class="btn quiet" href="#/sound">Acoustics</a><a class="btn quiet" href="#/tools">Backups and tools</a>${native ? '<button class="btn quiet" id="folder">Open the data folder</button>' : ""}<button class="btn quiet" id="quit">Quit Moresic</button></div></section></div>`;
   accountPanel($("s-music"), reload); keyPanel($("s-key"), reload); drawModels(); drawFacts();
   stage.querySelectorAll("[data-set]").forEach(i => { i.onchange = () => change(i.dataset.set, i.checked); });
@@ -178,7 +193,8 @@ function showSettings(section) {
   $("crossfade").oninput = e => { $("xf").textContent = +e.target.value ? e.target.value + " seconds" : "off"; };
   $("crossfade").onchange = e => change("crossfade", +e.target.value);
   $("fact-form").onsubmit = async e => { e.preventDefault(); await change("memory", [...state.settings.memory, e.target.fact.value.trim()]); drawFacts(); e.target.reset(); };
-  $("taste").onclick = tasteDialog; $("keys").onclick = showKeys;
+  $("taste").onclick = tasteDialog; $("keys").onclick = showKeys; $("update").onclick = checkForUpdates;
+  $("set-nav").onclick = e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); $("set-" + a.hash.split("/").pop())?.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); };
   $("quit").onclick = async () => {
     if (native) return native.quit();
     stop(); await api("/api/quit", {}).catch(() => {}); document.body.innerHTML = '<div class="page"><h1>Moresic has stopped</h1><p class="sub">You can close this tab.</p></div>';
@@ -198,8 +214,14 @@ const tasteDialog = () => attempt(async () => {
     submit: () => { if (!picked.size) throw new Error("Pick at least one artist."); return act("set_taste", { artists: [...picked] }); } });
   if (r) toast("Your recommendations were tuned.");
 });
-const SHORTCUTS = [["Space", "Play or pause"], ["Shift + Right, Shift + Left", "Next, previous"], ["Right, Left", "Forward, back 10 seconds"], ["M", "Mute"], ["L", "Like this song"], ["S", "Shuffle"], ["R", "Repeat"], ["N", "Now playing"], ["Q", "Up next"], ["/", "Search"], ["F", "Search inside the open playlist"], ["D", "Write to the DJ"], ["Ctrl + click, Shift + click", "Select several songs"], ["Ctrl + A", "Select the whole list"], ["Delete", "Remove the selected songs"], ["?", "This list"]];
-const showKeys = () => ask({ title: "Keyboard shortcuts", yes: "", no: "Close", body: `<table class="table">${SHORTCUTS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join("")}</table>` });
+/* Commas separate keys that do the related things named after them. A plus joins keys pressed together. */
+const SHORTCUTS = [
+  ["Player", [["Space", "Play or pause"], ["Shift + →, Shift + ←", "Next, previous"], ["→, ←", "Forward, back 10 seconds"], ["0 – 9", "Jump to that tenth of the song"], ["+, −", "Volume up, down"], ["M", "Mute"], ["S", "Shuffle"], ["R", "Repeat"], ["L", "Like this song"], ["B", "Bookmark this moment"], ["Shift + B", "Save for later"]]],
+  ["Getting around", [["Ctrl + J", "Quick actions"], ["Ctrl + K", "Search music"], ["N", "Now playing"], ["Q", "Queue"], ["Y", "Lyrics"], ["D", "Write to the DJ"], ["Ctrl + Shift + F", "Focus mode"], ["Alt + ←, Alt + →", "Back, forward"], ["?", "This list"]]],
+  ["Song lists", [["↑, ↓", "Move through the songs"], ["Enter", "Play"], ["Shift + ↑, Shift + ↓", "Select as you go"], ["Ctrl + Space", "Select one more"], ["Ctrl + A", "Select them all"], ["F", "Search this playlist"], ["Delete", "Remove the selected songs"], ["Esc", "Clear the selection"]]],
+];
+const keyCaps = keys => keys.split(", ").map(k => `<span>${k.split(" + ").map(x => `<kbd>${esc(x)}</kbd>`).join("")}</span>`).join("");
+const showKeys = () => ask({ title: "Keyboard shortcuts", yes: "", no: "Close", wide: true, body: `<div class="keys">${SHORTCUTS.map(([title, rows]) => `<section><h3>${title}</h3><dl>${rows.map(([k, t]) => `<div><dt>${esc(t)}</dt><dd>${keyCaps(k)}</dd></div>`).join("")}</dl></section>`).join("")}</div>` });
 
 /* ---------- tools ---------- */
 const TOOLS = [

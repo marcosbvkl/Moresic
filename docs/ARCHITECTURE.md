@@ -25,7 +25,8 @@ flowchart LR
 | --- | --- |
 | Desktop windows, sign-in and taskbar | [App.cs](../shell/App.cs), [Windows.cs](../shell/Windows.cs), [Login.cs](../shell/Login.cs), [Taskbar.cs](../shell/Taskbar.cs) |
 | Main and secondary views | [index.html](../static/index.html), [mini.html](../static/mini.html), [room.html](../static/room.html), [styles](../static/css/), [scripts](../static/js/) |
-| Navigation, keyboard and playback | [pages.js](../static/js/pages.js), [main.js](../static/js/main.js), [player.js](../static/js/player.js) |
+| Navigation, keyboard and playback | [pages.js](../static/js/pages.js), [lists.js](../static/js/lists.js), [main.js](../static/js/main.js), [player.js](../static/js/player.js) |
+| Quick actions, notes, menus and settings | [studio.js](../static/js/studio.js), [core.js](../static/js/core.js), [settings.js](../static/js/settings.js) |
 | Actions and provider access | [actions.py](../moresic/actions.py), [youtube.py](../moresic/youtube.py), [cache.py](../moresic/cache.py) |
 | Search and playlist matching | [search.py](../moresic/search.py), [matching.py](../moresic/matching.py) |
 | Recommendations and stations | [recommendations.py](../moresic/recommendations.py), [for_you.py](../moresic/for_you.py), [stations.py](../moresic/stations.py) |

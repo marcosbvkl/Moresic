@@ -37,7 +37,7 @@
 .q-heading { justify-content:space-between; gap:10px; }
 .q-heading h2 { font:620 29px/1 var(--display); letter-spacing:-.025em; }
 .q-head { flex:none; padding:17px var(--pane-x) 0; border-bottom:1px solid var(--border); }
-#q-count,.q-source { margin:5px 0 0; font-size:13px; color:var(--mute); font-variant-numeric:tabular-nums; }
+#q-count,.q-source { margin:5px 0 0; font-size:13px; color:var(--mute); --nums:lining-nums tabular-nums; }
 .q-source { display:block; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .q-source .ico { width:14px; height:14px; vertical-align:middle; margin:0 6px 1px 0; }
 .q-radio { flex:none; gap:7px; min-height:39px; font-size:12px; color:var(--ink); font-weight:640; }
@@ -72,7 +72,7 @@
   border-radius:0; background:transparent; box-shadow:none;
 }
 #q-filter::placeholder { color:var(--mute); }
-#q-page { gap:3px; min-height:40px; color:var(--mute); font-variant-numeric:tabular-nums; font-size:11.5px; }
+#q-page { gap:3px; min-height:40px; color:var(--mute); --nums:lining-nums tabular-nums; font-size:11.5px; }
 #q-page>button { justify-content:center; height:32px; font-size:12px; font-weight:680; color:var(--gold); }
 #q-page .icon-btn { width:29px; }
 #q-page>button:first-child { margin-right:auto; gap:5px; }
@@ -85,7 +85,7 @@
 .short.q-song.now { background:var(--pane-wash); box-shadow:inset 0 0 0 1px var(--pane-edge); }
 .short.q-song.above { box-shadow:0 -2px 0 var(--gold); }
 .short.q-song.below { box-shadow:0 2px 0 var(--gold); }
-.q-number,.q-length { font-size:13px; color:var(--mute); font-variant-numeric:tabular-nums; }
+.q-number,.q-length { font-size:13px; color:var(--mute); --nums:lining-nums tabular-nums; }
 .q-number { display:grid; place-items:center; }
 .q-number .ico { width:16px; height:16px; color:var(--gold); }
 .q-song .icon-btn { height:36px; }
@@ -113,7 +113,7 @@
 }
 .words.timed button:hover { color:var(--ink); background:var(--slab-2); }
 .words.timed button:focus-visible { outline-offset:-2px; }
-.words.timed .verse-time { font:550 13px var(--body); font-variant-numeric:tabular-nums; letter-spacing:0; align-self:start; margin-top:7px; }
+.words.timed .verse-time { font:550 13px var(--body); --nums:lining-nums tabular-nums; letter-spacing:0; align-self:start; margin-top:7px; }
 .words.timed button.sung { color:var(--gold); background:var(--pane-wash); box-shadow:inset 3px 0 var(--gold); }
 .words.timed button.sung span:last-child { font-weight:680; }
 .verse-scroll .words.plain p { font-size:16px; line-height:1.55; min-height:1.3em; }

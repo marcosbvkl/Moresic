@@ -18,7 +18,7 @@ $("ptabs").onkeydown = e => { const all = ["dj", "queue", "lyrics", "related"], 
 
 /* ---------- up next ---------- */
 function queueChanged() {
-  queuePanel.changed();
+  queuePanel.changed(); nameNext();
   if (panel.name === "queue") drawQueue();
   if (panel.name === "related") refreshRelatedButtons();
   if (state.page.name==="now" && typeof updateNowControls==="function") updateNowControls();

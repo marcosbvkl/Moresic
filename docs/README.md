@@ -1,6 +1,6 @@
 # Moresic user guide
 
-[Download for Windows x64](https://github.com/marcosbvkl/Moresic/releases/latest) · [Listening history](#listening-history) · [Shortcuts](#shortcuts) · [Data and privacy](#data-and-privacy) · [Build from source](../CONTRIBUTING.md)
+[Download for Windows x64](https://github.com/marcosbvkl/Moresic/releases/latest) · [Listening history](#listening-history) · [Quick actions](#quick-actions) · [Shortcuts](#shortcuts) · [Data and privacy](#data-and-privacy) · [Build from source](../CONTRIBUTING.md)
 
 ## First launch
 
@@ -25,6 +25,14 @@ You can browse public music straight away. Go to **Settings** and sign in to You
 Search for an artist and open **Albums** to see releases credited to that artist first. Albums come before EPs and singles. When more than one format is available, use **All releases** to pick one. Use `title:` or `album:` to look for a specific title.
 
 While the catalog loads, you can play matches from **In your music**. If a search takes more than 2.5 seconds, you can keep waiting or choose **Retry**. A failed update leaves earlier results available.
+
+## Work with your library
+
+Open **Library** to filter your playlists or sort them by name or size. The sidebar follows the same order. Pin a playlist from its menu to keep it on top. **Podcasts** and **Uploads** open a second row of tabs.
+
+![Library with a playlist filter and an order menu](previews/library.png)
+
+Inside a playlist, press F to search it. Click a song to select it, or use the [keyboard](#shortcuts). The bar at the bottom plays, queues, blends, saves or removes the selection. If the current song is out of sight, **Now playing** takes you back to it.
 
 Playlist import accepts text, links and playlist files. Review uncertain matches before creating a playlist. The history importer below works on plays and leaves your playlists alone.
 
@@ -63,7 +71,7 @@ A file entry needs a YouTube Music activity header, a `music.youtube.com/watch` 
 
 Switch between the default marble finish and **Studio**, or change just the player bar. On desktop, drag the inner edge of either sidebar to resize it. You can also focus the divider and use Left or Right, hold Shift for larger steps, or use Home and End for the limits. Double-click the divider or press Enter to restore its default width.
 
-Click the track cover or **Now playing** in the player bar. Choose **Deck**, **Temple**, **Coast** or **Lyrics** and use **Focus** to hide the sidebars. You can also find each view in **Quick actions**. If the sidebar already shows lyrics, opening the main Lyrics view switches the sidebar to **Queue**. You can choose **Related** or reopen sidebar lyrics. Select a synced line to jump to that moment in the song.
+Click the track cover or **Now playing** in the player bar. Choose **Deck**, **Temple**, **Coast** or **Lyrics** and use **Focus** to hide the sidebars. You can also find each view in [Quick actions](#quick-actions). If the sidebar already shows lyrics, opening the main Lyrics view switches the sidebar to **Queue**. You can choose **Related** or reopen sidebar lyrics. Select a synced line to jump to that moment in the song.
 
 Save queues and moments, loop a passage or set a sleep timer. The layout also works in a [narrow window](previews/mobile.png).
 
@@ -83,24 +91,55 @@ On [Home](previews/home.png), open the lighting menu on the daily mix. Try **Sun
 
 Under **Settings → Appearance**, set **Scene motion** to **Animated** for waves and a breeze in the foliage, **Still** to pause the movement or **Off** to use the bundled images. For lighter animation, set **Graphics quality** to **Power saver**.
 
+## Quick actions
+
+Press Ctrl + J and type the name of a page, a playlist or an action. These orders work too.
+
+| Type | What happens |
+| --- | --- |
+| `volume 40` | Sets the volume to 40% |
+| `1.5x` or `speed 1.25` | Changes the playback speed, from 0.25 to 2 |
+| `sleep 20` | Stops the music in 20 minutes |
+| `2:10` | Jumps to that point in the song |
+
 ## Shortcuts
 
-| Keys | Action |
+| Player | Action |
+| --- | --- |
+| Space | Play or pause |
+| Shift + Left / Right | Previous or next |
+| Left / Right | Back or forward 10 seconds |
+| 0 to 9 | Jump to that tenth of the song |
+| + / − | Volume up or down |
+| M / S / R / L | Mute, shuffle, repeat or like |
+| B / Shift + B | Bookmark a moment or save for later |
+
+| Getting around | Action |
 | --- | --- |
 | Ctrl + K or / | Search |
 | Ctrl + J | Quick actions |
-| Space | Play or pause |
-| Shift + Left / Right | Previous or next |
-| B / Shift + B | Bookmark a moment or save for later |
-| N / Q / Y | Now playing, queue or lyrics |
+| N / Q / Y / D | Now playing, queue, lyrics or DJ |
 | Ctrl + Shift + F | Toggle focus mode |
 | ? | All keyboard shortcuts |
+
+| Song lists | Action |
+| --- | --- |
+| Up / Down, Page Up / Page Down, Home / End | Move through the songs |
+| Enter | Play the song |
+| Shift + Up / Down | Select as you go |
+| Ctrl + Space / Ctrl + A | Select one more song or all of them |
+| F | Search the playlist |
+| Delete / Esc | Remove the selected songs or clear the selection |
+
+## Updates
+
+Go to **Settings → Moresic → Check for updates**, or ask the DJ. If there is a newer version, the button opens its release page. Run the new installer over the existing copy to keep your profile.
 
 ## Data and privacy
 
 The desktop app stores its profile under `%APPDATA%\Moresic`. Source runs use the project folder unless you set `MORESIC_HOME`. Keep sign-in files, browser profiles, databases, exports and `.env` private.
 
-Moresic contacts YouTube Music for account actions, catalogue data and playback. Settings control whether it reports plays to YouTube Music. Search ranking and recommendation scoring run locally. The optional AI DJ uses your own OpenAI API key and sends DJ requests and relevant context to that service.
+Moresic contacts YouTube Music for account actions, catalogue data and playback. Settings control whether it reports plays to YouTube Music. Search ranking and recommendation scoring run locally. The optional AI DJ uses your own OpenAI API key and sends DJ requests and relevant context to that service. Checking for updates sends one request to GitHub's public release page, with nothing about your account or library. Moresic never does this by itself.
 
 When [reporting an issue](https://github.com/marcosbvkl/Moresic/issues/new/choose), use fictional track names and remove identifying details from screenshots.
 

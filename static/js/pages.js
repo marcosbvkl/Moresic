@@ -2,10 +2,19 @@
 /* The library column and every page on the stage. The address (#/album/...) decides what is shown. */
 
 /* ---------- library column ---------- */
+/* One order for the sidebar and the Library page. Pinned playlists always come first. */
+const PLAYLIST_ORDERS = [["", "YouTube Music order"], ["title", "A to Z"], ["most", "Most songs"], ["fewest", "Fewest songs"]];
+function playlistsLike(text = "") {
+  const q = fold(text.trim()), pins = new Map(collectionState.items.pin.map((p, i) => [p.id, i])), names = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  const by = { title: (a, b) => names.compare(a.title, b.title), most: (a, b) => (b.count ?? -1) - (a.count ?? -1), fewest: (a, b) => (a.count ?? Infinity) - (b.count ?? Infinity) }[store.get("playlistOrder", "")];
+  const list = state.playlists.filter(p => !q || fold(p.title).includes(q));
+  if (by) list.sort(by);
+  const place = p => pins.get(p.id) ?? pins.size;
+  return pins.size ? list.sort((a, b) => place(a) - place(b)) : list;
+}
 function drawCrate() {
-  const q = fold($("crate-search").value.trim()), list = state.playlists.filter(p => !q || fold(p.title).includes(q)), open = state.page.name === "playlist" ? state.page.id : null;
-  const pins=new Map(collectionState.items.pin.map((p,i)=>[p.id,i]));
-  if(pins.size)list.sort((a,b)=>(pins.get(a.id)??Infinity)-(pins.get(b.id)??Infinity));
+  const q = $("crate-search").value.trim(), list = playlistsLike(q), open = state.page.name === "playlist" ? state.page.id : null;
+  const pins = new Set(collectionState.items.pin.map(p => p.id));
   $("spines").innerHTML = list.map(p => `
     <a class="spine${state.fresh.has(p.id) ? " fresh" : ""}" style="--c:${colour(p.id)};text-decoration:none" href="${link("playlist", p.id)}" data-id="${esc(p.id)}" title="${esc(p.title)}" aria-label="${esc(p.title)}, ${songs(p.count)}" ${p.id === open ? 'aria-current="true"' : ""}>
       <span class="pic">${cover(p, 96)}${pins.has(p.id)?'<span class="spine-pin">'+icon("pin")+'</span>':""}</span><span class="name">${esc(p.title)}</span><span class="num">${p.count == null ? "" : fmt(p.count)}</span>
@@ -56,6 +65,7 @@ function route() {
   state.page = { name: Object.hasOwn(PAGES, name) ? name : "home", id: parts[0] || "", extra: parts[1] || "", hash: location.hash };
   document.body.dataset.page = state.page.name;
   if (state.page.name !== "gallery") state.galleryDock = false;
+  if (state.page.name !== "library") playlistFind = "";
   if (state.page.name !== "now") document.body.classList.remove("focused");
   syncShell();
   document.querySelectorAll("#places a").forEach(a => places[state.page.name] === a.dataset.page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -71,28 +81,38 @@ function drawPage(moved = false) {
   pageNo++;
   if (moved) stage.scrollTop = 0;   // first, because a page may scroll to one of its parts
   PAGES[state.page.name](id, state.page.extra);
-  updateNowButton();
+  showChosen(); updateNowButton();
   placeScreen(); drawHello();
 }
 const reload = () => drawPage();
+/* Rows of tabs scroll sideways on a narrow screen. Bring the chosen one into sight without moving the page. */
+function showChosen() {
+  stage.querySelectorAll(".chips, .match-tabs").forEach(row => {
+    const on = row.querySelector('[aria-current="true"], [aria-current="page"]');
+    if (!on || row.scrollWidth <= row.clientWidth) return;
+    const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
+    row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+  });
+}
 
 function paintPage(draw, data, refresh = false) {
   if (!refresh) {
-    draw(data);
+    draw(data); showChosen();
     const hash = state.page.hash;
     if (scrolls.has(hash) && stage.scrollTop === 0) { stage.scrollTop = scrolls.get(hash); lists.forEach(l => l.draw(true)); }
     return;
   }
   const y = stage.scrollTop, rails = [...stage.querySelectorAll(".rail")].map(r => r.scrollLeft);
-  lists.length = 0; stage.classList.add("still"); draw(data);   // quietly: no entrance, same place
+  lists.length = 0; stage.classList.add("still"); draw(data); showChosen();   // quietly: no entrance, same place
   stage.scrollTop = y; stage.querySelectorAll(".rail").forEach((r, i) => { r.scrollLeft = rails[i] || 0; }); lists.forEach(l => l.draw(true));
 }
 
 /* Fetch, then draw, unless the user has moved on. Remembers where each page was scrolled to. An answer from an older copy is
-   drawn at once and replaced when the new one differs. `into` fills only a part of the stage. */
-async function fill(load, draw, { wait: text = "", into = null } = {}) {
+   drawn at once and replaced when the new one differs. `into` fills only a part of the stage. `head` is the finished top of
+   the page, shown from the start so its tabs stay where they are while the rest arrives. */
+async function fill(load, draw, { wait: text = "", head = "", into = null } = {}) {
   const mineNo = pageNo, ghosts = `<div class="ghosts">${Array.from({ length: 7 }, (_, i) => `<div class="ghost" style="--i:${i};margin:18px 0"></div>`).join("")}</div>`;
-  if (into) into.innerHTML = ghosts; else stage.innerHTML = `<div class="page">${text ? `<h1>${esc(text)}</h1>` : ""}${ghosts}</div>`;
+  if (into) into.innerHTML = ghosts; else stage.innerHTML = `<div class="page">${head || (text ? `<h1>${esc(text)}</h1>` : "")}${ghosts}</div>`;
   try {
     const data = await load();
     if (mineNo !== pageNo) return;
@@ -106,7 +126,7 @@ async function fill(load, draw, { wait: text = "", into = null } = {}) {
   } catch (e) {
     if (mineNo !== pageNo) return;
     const login = /sign in|sign-in|expired/i.test(e.message);
-    (into || stage).innerHTML = `<div class="page"><div class="empty"><b>${login ? "This needs your account" : "This page did not open"}</b>${esc(e.message)}<br>${login ? '<a class="btn flood" href="#/settings">Sign in</a>' : '<button class="btn quiet" id="again">Try again</button>'}</div></div>`;
+    (into || stage).innerHTML = `<div class="page">${into ? "" : head}<div class="empty"><b>${login ? "This needs your account" : "This page did not open"}</b>${esc(e.message)}<br>${login ? '<a class="btn flood" href="#/settings">Sign in</a>' : '<button class="btn quiet" id="again">Try again</button>'}</div></div>`;
     if ($("again")) $("again").onclick = reload;
   }
 }
@@ -115,12 +135,15 @@ const chips = (items, current, to) => `<nav class="chips">${items.map(([id, text
 /* ---------- home and explore ---------- */
 function showHome() { showDiscovery(); }
 const exploreNav = on => chips([["explore", "For you"], ["new", "New releases"], ["charts", "Charts"], ["moods", "Moods"]], on, id => link(id));
+const exploreHead = (title, on) => `<div class="discover-top"><h1>${title}</h1>${exploreNav(on)}</div>`;
 function showExplore(id,scope) {showForYou(id,scope);}
 function showReleasesPage() {
-  fill(() => act("get_explore"), d => { stage.innerHTML = `<div class="page"><h1>New releases</h1>${exploreNav("new")}${shelvesHtml(d.shelves)}</div>`; }, { wait: "New releases" });
+  const head = exploreHead("New releases", "new");
+  fill(() => act("get_explore"), d => { stage.innerHTML = `<div class="page">${head}${shelvesHtml(d.shelves)}</div>`; }, { head });
 }
 function showMoods() {
-  fill(() => act("get_moods"), d => { stage.innerHTML = `<div class="page"><h1>Moods and genres</h1>${exploreNav("moods")}${d.shelves.map(s => `<section class="shelf"><div class="shelf-top"><h2>${esc(s.title)}</h2></div>${grid(s.items)}</section>`).join("")}</div>`; }, { wait: "Moods and genres" });
+  const head = exploreHead("Moods", "moods");
+  fill(() => act("get_moods"), d => { stage.innerHTML = `<div class="page">${head}${d.shelves.map(s => `<section class="shelf"><div class="shelf-top"><h2>${esc(s.title)}</h2></div>${grid(s.items)}</section>`).join("")}</div>`; }, { head });
 }
 function showMood(id) {
   fill(() => act("get_mood", { mood: id }), d => { stage.innerHTML = `<div class="page"><h1>${esc(d.title)}</h1>${shelvesHtml(d.shelves)}</div>`; });
@@ -128,12 +151,12 @@ function showMood(id) {
 const regions = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 const countryName = c => { if (c === "ZZ") return "The whole world"; try { return regions?.of(c) || c; } catch { return c; } };
 function showCharts(id) {
-  const country = id || store.get("country", "ZZ");
+  const country = id || store.get("country", "ZZ"), head = exploreHead("Charts", "charts");
   fill(() => act("get_charts", { country }), d => {
     const options = [...new Set(["ZZ", ...d.countries])].sort((a, b) => a === "ZZ" ? -1 : b === "ZZ" ? 1 : countryName(a).localeCompare(countryName(b)));
-    stage.innerHTML = `<div class="page"><h1>Charts</h1>${exploreNav("charts")}<div class="row" style="margin-top:20px"><label class="sr" for="country">Country</label><select id="country">${options.map(c => `<option value="${esc(c)}"${c === d.country ? " selected" : ""}>${esc(countryName(c))}</option>`).join("")}</select></div>${shelvesHtml(d.shelves)}</div>`;
+    stage.innerHTML = `<div class="page">${head}<div class="row" style="margin-top:20px"><label class="sr" for="country">Country</label><select id="country">${options.map(c => `<option value="${esc(c)}"${c === d.country ? " selected" : ""}>${esc(countryName(c))}</option>`).join("")}</select></div>${shelvesHtml(d.shelves)}</div>`;
     $("country").onchange = e => { store.set("country", e.target.value); go("charts", e.target.value); };
-  }, { wait: "Charts" });
+  }, { head });
 }
 
 function showFind(query) {
@@ -144,22 +167,46 @@ function showFind(query) {
 }
 
 /* ---------- library ---------- */
-const SHELVES = [["playlists", "Playlists"], ["liked", "Liked"], ["songs", "Songs"], ["albums", "Albums"], ["subscriptions", "Following"], ["artists", "Artists"], ["podcasts", "Podcasts"], ["episodes", "Saved episodes"], ["new_episodes", "New episodes"], ["channels", "Channels"], ["uploads", "Uploads"], ["upload_albums", "Uploaded albums"], ["upload_artists", "Uploaded artists"], ["history", "History"]];
+const SHELVES = [["playlists", "Playlists"], ["liked", "Liked"], ["songs", "Songs"], ["albums", "Albums"], ["artists", "Artists"], ["subscriptions", "Following"], ["podcasts", "Podcasts"], ["uploads", "Uploads"], ["history", "History"]];
+/* Podcasts and uploads have shelves of their own, one step down. */
+const INNER_SHELVES = { podcasts: [["podcasts", "Shows"], ["episodes", "Saved episodes"], ["new_episodes", "New episodes"], ["channels", "Channels"]], uploads: [["uploads", "Songs"], ["upload_albums", "Albums"], ["upload_artists", "Artists"]] };
 const LISTS = { liked: "LM", episodes: "SE", new_episodes: "RDPN" };
+function libraryHead(section) {
+  const to = id => link("library", id), [group, inner] = Object.entries(INNER_SHELVES).find(([, parts]) => parts.some(p => p[0] === section)) || [section];
+  return `<h1>Library</h1>${chips(SHELVES, group, to)}${inner ? `<nav class="match-tabs inner-shelves" aria-label="${group === "podcasts" ? "Podcasts" : "Uploads"}">${inner.map(([id, text]) => `<a href="${to(id)}" aria-current="${id === section}">${text}</a>`).join("")}</nav>` : ""}`;
+}
+let playlistFind = "";
+function showPlaylistShelf(head) {
+  const all = state.playlists, known = all.reduce((n, p) => n + (p.count || 0), 0), order = store.get("playlistOrder", ""), many = all.length > 5;
+  stage.innerHTML = `<div class="page library-page">${head}
+    <div class="row shelf-tools"><button class="btn flood" id="make">${icon("new")} New playlist</button><button class="btn quiet" id="join">${icon("link")} Join with a link</button>
+      ${many ? `<label class="field">${icon("search")}<span class="sr">Filter playlists</span><input id="shelf-find" type="search" placeholder="Filter playlists" value="${esc(playlistFind)}" autocomplete="off" spellcheck="false"></label>
+      <label class="sr" for="shelf-order">Playlist order</label><select id="shelf-order">${PLAYLIST_ORDERS.map(([v, t]) => `<option value="${v}"${v === order ? " selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div>
+    ${all.length ? `<p class="shelf-count" id="shelf-count" role="status"></p><div id="shelf-wall"></div>` : `<div class="empty"><b>${state.loadingLibrary ? "Fetching your playlists" : signedIn() ? "No playlists yet" : "Sign in to see your playlists"}</b>${state.loadingLibrary ? "" : signedIn() ? "Make one, or ask the DJ to make one for you." : '<a class="btn quiet" href="#/settings">Sign in</a>'}</div>`}</div>`;
+  $("make").onclick = () => newPlaylist(); $("join").onclick = joinPlaylist;
+  if (!all.length) return;
+  const draw = () => {
+    const some = playlistsLike(many ? playlistFind : "");
+    $("shelf-count").textContent = some.length === all.length ? `${plural(all.length, "playlist")}${all.every(p => p.count != null) ? ` · ${plural(known)}` : ""}` : `${fmt(some.length)} of ${plural(all.length, "playlist")}`;
+    $("shelf-wall").innerHTML = some.length ? grid(some.map(p => ({ ...p, kind: "playlist", subtitle: songs(p.count) }))) : `<div class="empty"><b>No playlist has that name</b>Try fewer letters, or press Escape to clear.</div>`;
+  };
+  draw();
+  if (!many) return;
+  $("shelf-find").oninput = e => { playlistFind = e.target.value; stage.classList.add("still"); draw(); };
+  $("shelf-find").onkeydown = e => {
+    if (e.key === "Escape" && playlistFind) { e.stopPropagation(); e.preventDefault(); e.target.value = playlistFind = ""; draw(); }
+    if (e.key === "Enter") stage.querySelector("#shelf-wall .sleeve-name")?.click();
+  };
+  $("shelf-order").onchange = e => { store.set("playlistOrder", e.target.value); draw(); drawCrate(); };
+}
 function showLibrary(section, order) {
-  section ||= "playlists";
-  const title = SHELVES.find(s => s[0] === section)?.[1] || "Library", top = `<h1>${section === "history" ? "Recently played" : title}</h1>${chips(SHELVES, section, id => link("library", id))}`;
-  if (section === "playlists") {
-    const known = state.playlists.reduce((n, p) => n + (p.count || 0), 0);
-    stage.innerHTML = `<div class="page"><h1>${state.playlists.length ? `${plural(state.playlists.length, "playlist")}, ${plural(known)}` : "Playlists"}</h1>${chips(SHELVES, section, id => link("library", id))}<div class="row" style="margin-top:22px"><button class="btn flood" id="make">${icon("new")} New playlist</button><button class="btn quiet" id="join">Join with an invite link</button><a class="btn quiet" href="#/tools">Tools</a></div>
-      ${state.playlists.length ? grid(state.playlists.map(p => ({ ...p, kind: "playlist", subtitle: songs(p.count) }))) : `<div class="empty"><b>${signedIn() ? "No playlists yet" : "Sign in to see your playlists"}</b>${signedIn() ? "Make one, or ask the DJ to make one for you." : '<a class="btn quiet" href="#/settings">Sign in</a>'}</div>`}</div>`;
-    $("make").onclick = () => newPlaylist(); $("join").onclick = joinPlaylist;
-    return;
-  }
+  if (![...SHELVES, ...Object.values(INNER_SHELVES).flat()].some(s => s[0] === section)) section = "playlists";
+  const title = section === "history" ? "Recently played" : [...SHELVES, ...Object.values(INNER_SHELVES).flat()].find(s => s[0] === section)[1], top = libraryHead(section);
+  if (section === "playlists") return showPlaylistShelf(top);
   const get = section === "history" ? () => act("get_history") : LISTS[section] ? () => act("open_playlist", { playlist_id: LISTS[section], refresh: true }) : () => act("get_library", { section, limit: 2000, ...(order ? { order } : {}) });
   fill(get, d => {
     const items = d.tracks || d.items, tracks = items.filter(isSong), sortable = !d.tracks;
-    stage.innerHTML = `<div class="page">${top}<div class="row" style="margin-top:22px">${tracks.length ? `<button class="btn flood" id="all">${icon("play")} Play</button><button class="btn quiet" id="mix">${icon("shuffle")} Shuffle</button>` : ""}${section.startsWith("upload") ? `<button class="btn quiet" id="up">${icon("upload")} Upload songs</button>` : ""}
+    stage.innerHTML = `<div class="page library-page">${top}<div class="row shelf-tools">${tracks.length ? `<button class="btn flood" id="all">${icon("play")} Play</button><button class="btn quiet" id="mix">${icon("shuffle")} Shuffle</button>` : ""}${section.startsWith("upload") ? `<button class="btn quiet" id="up">${icon("upload")} Upload songs</button>` : ""}
       ${sortable ? `<label class="sr" for="order">Order</label><select id="order"><option value="">Usual order</option>${[["recently_added", "Newest first"], ["a_to_z", "A to Z"], ["z_to_a", "Z to A"]].map(o => `<option value="${o[0]}"${o[0] === order ? " selected" : ""}>${o[1]}</option>`).join("")}</select>` : ""}<span class="tally">${items.length ? (tracks.length ? plural(items.length) : fmt(items.length)) : ""}</span></div>
       ${items.length ? tracks.length ? '<div id="hits" style="margin-top:20px"></div>' : grid(items) : `<div class="empty"><b>Nothing here yet</b>${section.startsWith("upload") ? "Upload mp3, m4a, wma, flac or ogg files and they show up here after a few minutes." : "What you save in YouTube Music or here shows up in this list."}</div>`}</div>`;
     if (tracks.length) {
@@ -172,7 +219,7 @@ function showLibrary(section, order) {
     }
     if ($("order")) $("order").onchange = e => go("library", section, "/" + e.target.value);
     if ($("up")) $("up").onclick = uploadSongs;
-  }, { wait: title });
+  }, { head: top });
 }
 const joinPlaylist = async () => { const r = await ask({ title: "Join a shared playlist", yes: "Join", body: `<div class="form"><label><span>Invite link</span><input name="invite_link" type="url" required autocomplete="off"></label></div>`, submit: v => act("join_playlist", v) }); if (r) { await syncLibrary(); go("playlist", r.playlist_id); } };
 const uploadSongs = () => {
@@ -206,10 +253,12 @@ function showPlaylist(id) {
           <button class="icon-btn" id="list-dots" aria-label="More for this playlist" title="More">${icon("dots")}</button></div></div></div>
       <div class="groove" id="groove" aria-hidden="true"><canvas></canvas><div class="tip" id="tip"></div></div></header>
     <div class="bar"><label class="field">${icon("search")}<span class="sr">Search this playlist</span><input id="find" type="search" placeholder="Search title, artist or album" autocomplete="off"><kbd aria-hidden="true">F</kbd></label>
-      <span id="chip"></span><span class="tally" id="tally" role="status"></span></div>
+      <span id="chip"></span><span class="tally" id="tally" role="status"></span><button class="btn quiet" id="find-now" hidden>${icon("bars")} Now playing</button></div>
     <div id="tracks"></div><div id="below"></div><div class="under" id="under"></div>`;
   fitTitle();
   $("find").oninput = () => { applyFilter(); const y = stage.scrollTop + $("tracks").getBoundingClientRect().top - stage.getBoundingClientRect().top - listTop(); if (stage.scrollTop > y) stage.scrollTop = y; };
+  $("find").onkeydown = e => { if (e.key === "ArrowDown" || e.key === "Enter") { const first = state.list?.shown[0]; if (first != null) { e.preventDefault(); state.list.focusRow(first); } } };
+  $("find-now").onclick = () => { const i = songHere(); if (i < 0) return; if (!state.list.shown.includes(i)) { $("find").value = ""; state.onlyHits = false; applyFilter(); } state.list.jumpTo(i); };
   $("play-all").onclick = () => state.data && play(state.data.tracks, 0, state.data.title);
   $("play-mix").onclick = () => state.data && playShuffled(state.data.tracks, state.data.title);
   $("play-radio").onclick = () => playRadio({ playlist_id: id }, state.data?.title || p.title);
@@ -274,7 +323,15 @@ function applyFilter() {
   const n = state.list.shown.length;
   tally.textContent = state.list.words.length || state.onlyHits ? `${fmt(n)} of ${fmt(all.length)}` : "";
   $("below").innerHTML = n ? "" : `<div class="empty"><b>${all.length ? "Nothing matches" : "Nothing in here yet"}</b>${all.length ? "Try fewer words or press Escape to clear your search." : "Search for songs above, or ask the DJ to fill it."}</div>`;
-  drawChip(); drawGroove();
+  drawChip(); drawGroove(); drawFindNow();
+}
+/* A way back to the song that plays, for when it is somewhere else in a long playlist. */
+const songHere = () => { const id = now()?.videoId; return id && state.data ? state.data.tracks.findIndex(t => t.videoId === id) : -1; };
+function drawFindNow() {
+  const b = $("find-now"), list = state.list;
+  if (!b || !list) return;
+  const i = songHere(), at = i < 0 ? -1 : list.shown.indexOf(i), y = list.top() + at * ROW;
+  b.hidden = i < 0 || at >= 0 && y > listTop() - ROW / 2 && y < stage.clientHeight - ROW / 2;
 }
 function drawChip() {
   const el = $("chip"), scan = scanHere();

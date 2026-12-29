@@ -106,7 +106,7 @@ html[data-sky-phase="noon"] .vista {background-image:url(/static/stone/vista-noo
 .pick-row { display:flex; gap:4px; min-width:0; align-items:center; padding:6px 2px 6px 6px; border-radius:10px; transition:background .21s; }
 .pick-row:hover,.pick-row:focus-within { background:var(--slab-2); }
 .pick-row.current .pick-song { color:var(--gold); }
-.pick-no { flex:0 0 27px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; }
+.pick-no { flex:0 0 27px; font-size:12px; color:var(--mute); --nums:lining-nums tabular-nums; }
 .pick-song { flex:1 1 0; min-width:0; display:flex; align-items:center; text-align:left; gap:12px; }
 .pick-cover { flex:none; width:48px; height:48px; overflow:hidden; border-radius:8px; display:grid; place-items:center; position:relative; }
 .pick-cover img,.pick-cover .noimg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -116,7 +116,7 @@ html[data-sky-phase="noon"] .vista {background-image:url(/static/stone/vista-noo
 .pick-label b,.pick-label small { display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
 .pick-label b { font-size:14px; font-weight:660; }
 .pick-label small { font-size:12.5px; line-height:1.6; color:var(--mute); margin-top:1px; }
-.pick-length { color:var(--mute); font-variant-numeric:tabular-nums; font-size:12px; min-width:34px; text-align:right; margin-right:4px; }
+.pick-length { color:var(--mute); --nums:lining-nums tabular-nums; font-size:12px; min-width:34px; text-align:right; margin-right:4px; }
 .pick-row .icon-btn { width:30px; height:34px; border-radius:9px; }
 .pick-row .icon-btn .ico { width:18px; height:18px; }
 .pick-row .icon-btn[data-mix="menu"] .ico { transform:rotate(90deg); }

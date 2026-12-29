@@ -124,7 +124,7 @@ html:not([data-scenery="off"]) #front:not([data-fallback]):has(.scene.ready)::be
 #now-later[aria-pressed="true"] .ico { fill:currentColor; }
 .now-context {
   grid-column:1/-1; justify-content:space-between; gap:12px;
-  color:var(--mute); font-size:14px; font-variant-numeric:tabular-nums;
+  color:var(--mute); font-size:14px; --nums:lining-nums tabular-nums;
 }
 #now-source { height:34px; min-width:0; font-weight:550; }
 #now-source .ico { flex:none; width:16px; height:16px; }

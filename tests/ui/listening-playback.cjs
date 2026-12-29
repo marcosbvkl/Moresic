@@ -4,6 +4,12 @@ const {fixture,launch,songs}=require("./fixture.cjs");
 const hero=page=>page.locator('.discovery-hero [data-find="play"]');
 const playing=(page,id)=>page.waitForFunction(id=>now()?.videoId===id && player.playing && !player.waiting,id);
 const bodyFor=(requests,name)=>requests.filter(r=>r.name===name).map(r=>r.args);
+/* A beacon leaves after the page already counts as idle. Wait for the last one, then a little longer for any that should not come. */
+async function arrived(page,requests,name,count) {
+  for(let i=0;i<250 && bodyFor(requests,name).length<count;i++) await page.waitForTimeout(20);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(150);
+}
 
 async function lateStation(browser) {
   let release;
@@ -52,7 +58,7 @@ async function listening(browser) {
       dispatchEvent(new Event("pagehide"));
       dispatchEvent(new Event("pagehide"));
     });
-    await page.waitForLoadState("networkidle");
+    await arrived(page,requests,"log_play",3);
     const feedback=bodyFor(requests,"recommendation_feedback");
     assert.deepEqual(feedback.map(t=>[t.video_id,t.signal,t.explicit]),[[tracks[3].videoId,"skip",true]]);
     const log=bodyFor(requests,"log_play");
@@ -97,7 +103,7 @@ async function accountChange(browser) {
     await page.waitForFunction(()=>player.at===1&&!player.waiting);
     assert.equal(await page.evaluate(()=>mixState.prefs.size),0);
     await page.evaluate(()=>{player.heard=8;next();});
-    await page.waitForLoadState("networkidle");
+    await arrived(page,requests,"recommendation_feedback",2);
     assert.deepEqual(bodyFor(requests,"log_play"),[]);
     assert.deepEqual(bodyFor(requests,"recommendation_feedback").map(t=>[t.profile,t.signal]),
                      [["first","more"],["second","skip"]]);

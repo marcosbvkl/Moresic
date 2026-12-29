@@ -40,7 +40,7 @@
   font-weight:530; color:var(--mute); border-left:1px solid var(--imp-line);
 }
 .imp-counts span:first-child { padding-left:0; border-left:none; }
-.imp-counts b { color:var(--ink); font:650 25px/1 var(--script); font-variant-numeric:tabular-nums; }
+.imp-counts b { color:var(--ink); font:650 25px/1 var(--script); --nums:lining-nums tabular-nums; }
 .imp-counts span:nth-child(2) b { color:var(--gold); }
 .imp p.imp-notice { margin-top:10px; font-size:13px; }
 .imp-toolbar, .imp-pager, .imp-refine, .imp-foot { display:flex; align-items:center; flex-wrap:wrap; gap:8px 15px; }
@@ -60,7 +60,7 @@
 }
 .imp-label :is(small,em), .imp-choice small { color:var(--mute); font-size:13px; font-weight:450; font-style:normal; }
 .imp-label[aria-expanded=true] b { white-space:normal; overflow-wrap:anywhere; }
-.imp-index { font-size:12px; font-variant-numeric:tabular-nums; color:var(--mute); }
+.imp-index { font-size:12px; --nums:lining-nums tabular-nums; color:var(--mute); }
 .imp-item.pending .imp-label small { color:var(--gold); font-weight:630; }
 .imp-item.skipped .imp-label b { color:var(--mute); text-decoration:line-through; }
 .imp-item .search-text { font-size:13px; padding:0 3px; }
