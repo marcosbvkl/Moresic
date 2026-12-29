@@ -13,10 +13,10 @@
   color:var(--mute); border-bottom:1px solid var(--border);
 }
 .now-bar button, #now-source {
-  font-size:13px; font-weight:600; gap:8px; height:38px;
+  font-size:14px; font-weight:600; gap:8px; height:42px;
   -webkit-app-region:no-drag; white-space:nowrap;
 }
-.now-bar .ico { width:17px; height:17px; }
+.now-bar .ico { width:19px; height:19px; }
 .now-bar button:is(:hover,:focus-visible), #now-source:is(:hover,:focus-visible) { color:var(--gold); }
 #now-close, #now-focus { min-width:115px; }
 #now-close { justify-content:flex-start; color:var(--ink); }
@@ -27,7 +27,7 @@
 }
 .now-choices button {
   padding:0 clamp(10px,1.75cqi,23px); border-radius:30px; justify-content:center;
-  height:34px; transition:color .22s, background-color .22s, box-shadow .22s;
+  height:39px; transition:color .22s, background-color .22s, box-shadow .22s;
 }
 .now-choices button[aria-selected="true"] {
   background:var(--deep); color:var(--deep-ink); box-shadow:var(--rise);
@@ -124,38 +124,38 @@ html:not([data-scenery="off"]) #front:not([data-fallback]):has(.scene.ready)::be
 #now-later[aria-pressed="true"] .ico { fill:currentColor; }
 .now-context {
   grid-column:1/-1; justify-content:space-between; gap:12px;
-  color:var(--mute); font-size:12px; font-variant-numeric:tabular-nums;
+  color:var(--mute); font-size:14px; font-variant-numeric:tabular-nums;
 }
-#now-source { height:28px; min-width:0; font-size:12px; font-weight:550; }
+#now-source { height:34px; min-width:0; font-weight:550; }
 #now-source .ico { flex:none; width:16px; height:16px; }
 #now-time { flex:none; }
 @media (prefers-reduced-motion:no-preference) {
   #front:not([data-mode="temple"]), #now-lyrics { animation:now-appear .38s var(--out); }
   @keyframes now-appear { from { opacity:0; transform:translateY(5px); } }
 }
-@container stage (max-width:720px) {
-  #now-close, #now-focus { min-width:38px; justify-content:center; }
-  #now-close span, #now-focus span { display:none; }
+@container stage (max-width:750px) {
+  #now-close, #now-focus { min-width:40px; justify-content:center; }
+  .now-bar { padding-inline:12px; }
+  .now-bar button { gap:5px; }
+  .now-choices button { padding-inline:9px; }
   .now-caption { column-gap:10px; }
   .now-actions .icon-btn { width:37px; height:37px; }
+}
+@container stage (max-width:620px) {
+  .now-bar { flex-wrap:wrap; gap:4px; padding-block:5px 10px; }
+  .now-choices { order:1; width:100%; }
+  .now-choices button { flex:1; min-width:0; padding-inline:3px; }
+  #now-close, #now-focus { padding-inline:5px; }
 }
 @container stage (max-width:505px) {
   #now-page { --gutter:15px; }
   .now-bar { padding-inline:8px; }
-  .now-choices button { flex-direction:column; height:44px; gap:2px; padding-inline:10px; font-size:11px; }
+  .now-choices button { flex-direction:column; height:48px; gap:2px; font-size:13px; }
   .now-caption { grid-template-columns:minmax(0,1fr); gap:10px; }
   .now-cover { width:52px; }
   .now-actions { justify-content:center; gap:18px; }
   .now-actions .icon-btn { width:41px; height:41px; }
   .now-copy p { margin-top:1px; }
-}
-@container stage (max-width:365px) {
-  .now-choices button { padding-inline:6px; min-width:45px; }
-  .now-bar { padding-inline:3px; }
-}
-@container stage (max-width:300px) {
-  .now-choices button { min-width:32px; height:34px; }
-  .now-choices span { display:none; }
 }
 @media (max-height:610px) {
   .now-bar { padding-block:6px; }

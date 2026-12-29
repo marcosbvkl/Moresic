@@ -991,6 +991,15 @@ def _card_score(q: Query, c: dict) -> float:
     return points
 
 
+def _discography_rank(q: Query, card: dict) -> int:
+    """For an artist name alone, keep credited releases ahead of title collisions."""
+    if not q.phrase or q.title or q.album or card.get("kind") != "album":
+        return 0
+    if q.phrase not in (normal(card.get("artists")), *_aliases(card)):
+        return 0
+    return {"Album": 4, "EP": 3, "Single": 1}.get(card.get("releaseType"), 2)
+
+
 def rank_cards(q: Query, cards: list[dict], *, local: bool = False) -> list[dict]:
     out: dict[tuple, tuple[float, dict]] = {}
     for place, c in enumerate(cards):
@@ -1000,9 +1009,19 @@ def rank_cards(q: Query, cards: list[dict], *, local: bool = False) -> list[dict
             continue
         points = _card_score(q, c) + (0 if local else 0.65 / (1 + place * 0.18))
         key = c["kind"], c["id"]
+        # A mixed Top result can lack the release format supplied by the Albums search.
+        if key in out and c["kind"] == "album":
+            score, previous = out[key]
+            known = c.get("releaseType") not in (None, "", "Release")
+            if known != (previous.get("releaseType") not in (None, "", "Release")):
+                out[key] = max(points, score), c if known else previous
+                continue
         if key not in out or points > out[key][0]:
             out[key] = points, c
-    return [c for _, c in sorted(out.values(), key=lambda x: -x[0])]
+    ranked = [c for _, c in sorted(out.values(), key=lambda x: -x[0])]
+    if ranked and all(c["kind"] == "album" for c in ranked):
+        ranked.sort(key=lambda c: _discography_rank(q, c), reverse=True)
+    return ranked
 
 
 def media_kind(item: dict) -> str:
@@ -1141,6 +1160,11 @@ def pick_top(q: Query, found: dict, theirs: dict | None) -> dict | None:
             if _headline(q, candidate):
                 candidates.append(candidate)
                 break
+    if theirs and theirs.get("kind") == "album" and found.get("albums"):
+        albums = found["albums"]
+        theirs = next((c for c in albums if c["id"] == theirs.get("id")), theirs)
+        if _discography_rank(q, albums[0]) > _discography_rank(q, theirs):
+            theirs = None
     if theirs and passes(theirs, q):
         if theirs.get("videoId"):
             theirs = next((s for s in found.get("songs", []) if s.get("available") is not False
@@ -1164,6 +1188,32 @@ def pick_top(q: Query, found: dict, theirs: dict | None) -> dict | None:
     return max(candidates, key=confidence, default=None)
 
 
+class ProviderTimer:
+    """Wall time waiting on at least one provider, including shared in-flight searches."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._active = 0
+        self._elapsed = self._start = 0.
+
+    def __enter__(self):
+        with self._lock:
+            if not self._active:
+                self._start = time.perf_counter()
+            self._active += 1
+
+    def __exit__(self, *_):
+        with self._lock:
+            self._active -= 1
+            if not self._active:
+                self._elapsed += time.perf_counter() - self._start
+
+    def milliseconds(self) -> float:
+        # A partial response can finish before the last parallel request.
+        with self._lock:
+            return 1000 * (self._elapsed + (time.perf_counter() - self._start if self._active else 0))
+
+
 class Recent:
     """In-memory LRU. Typing and submitting the same search share one request, including its failure."""
 
@@ -1173,7 +1223,7 @@ class Recent:
         self._pending: dict[Any, Future] = {}
         self._lock = threading.Lock()
 
-    def get(self, key: Any, make: Callable[[], Any]) -> Any:
+    def get(self, key: Any, make: Callable[[], Any], timer: ProviderTimer | None = None) -> Any:
         with self._lock:
             hit = self._items.get(key)
             if hit and time.monotonic() - hit[0] < self.seconds:
@@ -1183,6 +1233,9 @@ class Recent:
             if pending is None:
                 future = self._pending[key] = Future()
         if pending is not None:
+            if timer:
+                with timer:
+                    return pending.result()
             return pending.result()
         try:
             value = make()

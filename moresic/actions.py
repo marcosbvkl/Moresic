@@ -16,6 +16,7 @@ import threading
 import time
 from collections import Counter, OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -34,6 +35,7 @@ class Context:
     """What an action may do besides returning data. This is the quiet version the interface uses."""
 
     agent = False
+    provider_timer: finder.ProviderTimer | None = None
 
     def check(self) -> None:
         """Raises Cancelled when the user pressed stop."""
@@ -191,8 +193,8 @@ def search_music(ctx, query, type="all", scope="catalog", limit=20):
     # Leave room for explicit exclusions, alternate uploads and unusable rows.
     size = min(100, max(20, count * 2 if q.constrained or scope == "uploads" else count))
     account = library.account_key
-    raw = _ask_catalog(q.text, kind, size, scope)
-    results = finder.rank_results(q, raw, type, _mine())[:count]
+    raw = _ask_catalog(q.text, kind, size, scope, timer=ctx.provider_timer)
+    results = finder.rank_results(q, raw, type, _mine() if type in ("all", "songs", "videos", "episodes") else {})[:count]
     _same_account(account)
     return {"query": query, "results": results}, f'Found {len(results)} results for "{query}"'
 
@@ -272,12 +274,14 @@ def search_library(ctx, query, limit=30, offset=0):
 _answers = finder.Recent()
 
 
-def _ask_catalog(text: str, kind: str | None, limit: int, scope: str = "catalog") -> list[dict]:
+def _ask_catalog(text: str, kind: str | None, limit: int, scope: str = "catalog", *,
+                 timer: finder.ProviderTimer | None = None) -> list[dict]:
     account = library.account_key
 
     def load() -> list[dict]:
         options = {} if scope == "catalog" else {"scope": scope}
-        raw = library.read(lambda yt: yt.search(text, filter=kind, limit=limit, **options), public=scope == "catalog")
+        with timer or nullcontext():
+            raw = library.read(lambda yt: yt.search(text, filter=kind, limit=limit, **options), public=scope == "catalog")
         _same_account(account)
         artist, out = None, []
         for item in raw or []:
@@ -301,12 +305,6 @@ def _ask_catalog(text: str, kind: str | None, limit: int, scope: str = "catalog"
                 if result in ("song", "video", "episode") or kind in ("songs", "videos", "episodes"):
                     media = result or (kind or "").rstrip("s")
                     found = {**found, "video": media == "video", "episode": media == "episode"}
-            elif found.get("kind") == "album":
-                names = item.get("artists") or item.get("artist")
-                if isinstance(names, list):
-                    names = ", ".join(a["name"] for a in names if isinstance(a, dict) and a.get("name"))
-                if isinstance(names, str) and names:
-                    found = {**found, "artists": names}
             # Keep optional release details when present. Most song hits lack them.
             for key in ("year", "genre", "genres", "artistAliases", "artist_aliases"):
                 value = item.get(key)
@@ -321,7 +319,7 @@ def _ask_catalog(text: str, kind: str | None, limit: int, scope: str = "catalog"
         return out
 
     key = (account, scope, library.version, text.casefold(), kind, limit)
-    answer = _answers.get(key, load)
+    answer = _answers.get(key, load, timer)
     _same_account(account)
     return answer
 
@@ -341,7 +339,7 @@ def search(ctx, query):
 
     def lookup(kind, limit):
         _same_account(account)
-        return _ask_catalog(q.text, kind, limit)
+        return _ask_catalog(q.text, kind, limit, timer=ctx.provider_timer)
 
     try:
         out = finder.everything(q, lookup, mine)

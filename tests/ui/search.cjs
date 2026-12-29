@@ -250,7 +250,7 @@ async function savedSources(browser) {
 async function mobileOffline(browser) {
   const {context, page, errors} = await fixture(browser, {hash:"#/search/water/all", night:true, width:390, height:760, fail:["search", "peek"]});
   try {
-    await page.locator(".search-notice").waitFor();
+    await page.locator(".search-notice [data-retry]").waitFor();
     assert.match(await page.locator(".search-notice").innerText(), /device/);
     assert.equal(await page.locator("#search-results .short").count(), 4);
     await page.locator(".search-notice [data-retry]").click();
@@ -267,6 +267,102 @@ async function mobileOffline(browser) {
     }
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+}
+
+async function independentResults(browser) {
+  let release, version=1;
+  const pending = new Promise(resolve => { release = resolve; });
+  const {context, page, requests, errors} = await fixture(browser, {
+    hash:"#/search/Orion/all", override:async (name) => {
+      if (name === "search") return {top:songs[0],songs:[songs[0]]};
+      if (name === "search_library") {
+        await pending;
+        return {tracks:[songs[0], {...songs[1], title:"Device result " + version}], playlists:[]};
+      }
+    },
+  });
+  try {
+    await page.locator(".top-hit").waitFor();
+    assert.equal(await page.locator("#search-results").getAttribute("aria-busy"), "false");
+    release();
+    const shelf=page.locator(".search-device-shelf");
+    await shelf.getByText("Device result 1").waitFor();
+    assert.equal(await shelf.locator(".short").count(),1,"Do not duplicate the featured song");
+    version++;
+    await page.evaluate(()=>document.dispatchEvent(new CustomEvent("collectionchange",{detail:{kind:"later"}})));
+    await shelf.getByText("Device result 2").waitFor();
+    assert.equal(requests.filter(r => r.name === "search").length,1);
+    version++;
+    await page.evaluate(()=>{state.status.profile="second-profile";});
+    await page.locator('.search-scope[href$="/albums"]').click();
+    await page.locator("#search-local").getByText("Device result 3").waitFor();
+    assert.equal(requests.filter(r => r.name === "search_library").length,3,"Device matches stay with their profile");
+    assert.deepEqual(errors,[]);
+  } finally { release(); await context.close(); }
+}
+
+async function albumLoading(browser) {
+  const {context, page, errors, requests} = await fixture(browser, {hash:"#/search/Orion/all", width:1024, height:650});
+  let attempts = 0, release, finish;
+  const slow = new Promise(resolve => { release = resolve; });
+  const retry = new Promise(resolve => { finish = resolve; });
+  try {
+    const album = {id:"MPRE1", title:"Night", kind:"album", releaseType:"Album", artists:"Orion", year:"2025"};
+    const single = {...album, id:"MPRE2", title:"Morning", releaseType:"Single"};
+    await page.route("**/api/do/search_music", async route => {
+      attempts++;
+      if (attempts === 1) {
+        await slow;
+        return route.fulfill({json:{results:[{...single, title:"Obsolete"}]}});
+      }
+      if (attempts === 2) return route.fulfill({status:503, json:{detail:"Provider temporarily unavailable."}});
+      if (attempts === 3) {
+        await retry;
+        return route.fulfill({json:{results:[album, single]}});
+      }
+      if (attempts === 4) return route.fulfill({headers:{"X-Stale":"1"}, json:{results:[album, single]}});
+      return route.fulfill({status:500, json:{detail:"Refresh failed."}});
+    });
+    await page.locator('.search-scope[href$="/albums"]').click();
+    const local = page.locator("#search-local .short").first(), state = page.locator("#search-progress");
+    await local.waitFor();
+    assert.match(await state.innerText(), /Searching albums/);
+    assert.equal(await page.locator("#search-results").getAttribute("aria-busy"), "true");
+    await state.getByText(/taking longer/).waitFor();
+    assert.ok(await local.isVisible());
+    await state.getByRole("button", {name:"Retry"}).press("Enter");
+    await state.getByText(/Couldn’t load albums.*Provider temporarily/).waitFor();
+    assert.ok(await state.evaluate(el=>el===document.activeElement));
+    assert.ok(await local.isVisible());
+    assert.equal(await page.locator("#search-results").getAttribute("aria-busy"), "false");
+    await state.getByRole("button", {name:"Retry"}).click();
+    assert.ok(await local.isVisible());
+    finish();
+    await page.locator("#search-format").waitFor();
+    release();
+    await page.locator("#search-format").selectOption("Single");
+    assert.deepEqual(await page.locator("#search-groups .sleeve b").allTextContents(), ["Morning"]);
+    assert.equal(await page.locator("#search-tally").textContent(), "1 of 2 results");
+    await page.locator(".search-list-filters [data-clear]").click();
+    assert.deepEqual(await page.locator("#search-groups .sleeve b").allTextContents(), ["Night","Morning"]);
+    assert.ok(await page.locator("#search-groups .sleeve .n").first().evaluate(el=>
+      el.getBoundingClientRect().bottom <= $("stage").getBoundingClientRect().bottom));
+    assert.equal(await state.innerText(), "");
+    assert.equal(requests.filter(r => r.name === "search_library").length, 1, "Tab changes and retries must reuse local matches");
+    await page.setViewportSize({width:925,height:630});
+    await page.evaluate(()=>setDock(true));
+    await page.locator("#nav-resizer").press("End");
+    await page.waitForFunction(()=>{
+      const link=document.querySelector(".search-scope[aria-current]"), strip=link.parentElement.getBoundingClientRect();
+      const box=link.getBoundingClientRect();
+      return box.left>=strip.left-1 && box.right<=strip.right+1;
+    });
+    await page.evaluate(()=>reload());
+    await state.getByText(/Refresh failed.*Keeping earlier/).waitFor();
+    assert.equal(await page.locator("#search-groups .sleeve").count(), 2);
+    assert.equal(attempts, 5);
+    assert.deepEqual(errors, []);
+  } finally { release(); finish(); await context.close(); }
 }
 
 async function playlistFiltering(browser) {
@@ -335,6 +431,6 @@ async function playlistFiltering(browser) {
 
 (async () => {
   const browser = await launch();
-  try { await desktop(browser); await switchAccount(browser); await savedSources(browser); await mobileOffline(browser); await playlistFiltering(browser); console.log("Search interactions passed."); }
+  try { await desktop(browser); await switchAccount(browser); await savedSources(browser); await mobileOffline(browser); await independentResults(browser); await albumLoading(browser); await playlistFiltering(browser); console.log("Search interactions passed."); }
   finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

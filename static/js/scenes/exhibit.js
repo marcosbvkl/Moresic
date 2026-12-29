@@ -10,7 +10,6 @@ const lightKits={
   sunset: [0xffc981, 0x9dd7ff, 0xff9245, 0xffe0cf, 0xaf4831, 1.02],
   nocturne:[0xa4caff,0x8baaf5,0xffca88,0xbabffc,0x674845, .94]
 };
-const calm=matchMedia("(prefers-reduced-motion: reduce)");
 
 function studioReflections(renderer) {
   const booth=new THREE.Scene();
@@ -33,7 +32,7 @@ function studioReflections(renderer) {
   finally { env.dispose(); screen.dispose(); for(const m of [windowLight,fill,edge,black])m.dispose(); }
 }
 
-export function createExhibit(host,{onSpin,onLost,onRestore}) {
+export function createExhibit(host,{reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,onSpin,onPosition,onLost,onRestore}) {
   const canvas=document.createElement("canvas");
   canvas.setAttribute("aria-hidden","true");
   const context=canvas.getContext("webgl2",{alpha:true,antialias:true,powerPreference:"high-performance"});
@@ -109,7 +108,13 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
     invalidate();
   }
   function setSpin(on) {
-    spin=on;onSpin(on);request();
+    terminal=0;
+    spin=on && !reduced;onSpin(spin);request();
+  }
+  function reduceMotion(on) {
+    reduced=on;
+    if(on) setSpin(false);
+    invalidate();
   }
   function center(resetZoom=true) {
     yaw=defaults[name]||0;
@@ -135,7 +140,7 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
     const dt=last?Math.min(.055,(ms-last)/1000):1/60;
     if(last && ms-last<interval-.9){request();return;}
     last=ms;
-    const damping=calm.matches?1:1-Math.exp(-13.5*dt);
+    const damping=reduced?1:1-Math.exp(-13.5*dt);
     if(spin) yaw+=dt*.34;
     else if(!pointers.size && Math.abs(terminal)>.003){
       yaw+=terminal*dt;terminal*=Math.exp(-6*dt);
@@ -168,7 +173,7 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
     mount.add(next);
     if(reset){
       center();
-      a=yaw+(calm.matches?0:.7);b=pitch;zoom=calm.matches?1:.87;x=y=0;
+      a=yaw+(reduced?0:.7);b=pitch;zoom=reduced?1:.87;x=y=0;
     }
     resize();invalidate();
   }
@@ -207,7 +212,7 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
       const turn=dx/length*TAU/Math.sqrt(z);
       yaw+=turn;
       pitch=clamp(pitch+dy/length*3/Math.sqrt(z),-1.35,1.35);
-      terminal=calm.matches?0:clamp(turn*1000/Math.max(10,current.t-prev.t),-3.3,3.3);
+      terminal=reduced?0:clamp(turn*1000/Math.max(10,current.t-prev.t),-3.3,3.3);
     }
     request();
   };
@@ -227,7 +232,7 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
   };
   host.addEventListener("wheel",wheel,{passive:false});
   host.onkeydown=e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
     const dx=(e.key==="ArrowRight")-(e.key==="ArrowLeft"),dy=(e.key==="ArrowDown")-(e.key==="ArrowUp");
     if(dx || dy) {
       setSpin(false);terminal=0;
@@ -235,9 +240,14 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
       else {yaw+=dx*Math.PI/10;pitch=clamp(pitch+dy*.18,-1.35,1.35);}
     } else if(["Home","0"].includes(e.key)) center();
     else if(["+","=","-","_"].includes(e.key))cameraAction(e.key==="-"||e.key==="_"?"out":"in");
-    else if(e.key===" ")setSpin(!spin);
+    else if(e.key===" ") { if(!e.repeat) setSpin(!spin); }
     else return;
-    e.preventDefault();e.stopPropagation();request();
+    e.preventDefault();e.stopPropagation();
+    const degrees=angle=>Math.round(angle*360/TAU);
+    const turn=THREE.MathUtils.euclideanModulo(degrees(yaw-defaults[name]),360);
+    onPosition?.(e.key===" " ? reduced ? "Rotation disabled by reduced motion" : spin ? "Rotating" : "Rotation stopped"
+      : `Turn ${turn}°, tilt ${degrees(pitch)}°, zoom ${Math.round(z*100)}%.`);
+    request();
   };
   const onVisibility=()=>{if(!document.hidden) invalidate();};
   document.addEventListener("visibilitychange",onVisibility);
@@ -248,7 +258,7 @@ export function createExhibit(host,{onSpin,onLost,onRestore}) {
     lost=false;env.dispose();env=studio();scene.environment=env.texture;onRestore();
   });
   return {
-    portrait,illuminate,cameraAction,resize,seen(on){seen=on;if(on)invalidate();},
+    portrait,illuminate,cameraAction,resize,reduceMotion,seen(on){seen=on;if(on)invalidate();},
     dispose(){
       disposed=true;version++;cancelAnimationFrame(animation);
       observer.disconnect();intersection.disconnect();document.removeEventListener("visibilitychange",onVisibility);

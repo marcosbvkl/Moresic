@@ -18,6 +18,14 @@ function closeNow() {
   location.hash = beforeNow;
 }
 
+function openNowMode(mode) {
+  if (small()) setView("stage");
+  if (state.page.name === "now") return setNowMode(mode);
+  nowMode = mode;
+  store.set("nowMode", mode);
+  go("now");
+}
+
 function focusMode(on = !document.body.classList.contains("focused")) {
   if (on && !now()) return toast("Choose a track to enter focus mode.");
   if (on && state.page.name !== "now") go("now");
@@ -135,6 +143,8 @@ function setNowMode(mode) {
   if (mode !== nowMode) store.set("nowMode", mode);
   nowMode = mode;
   if (view.dataset.mode !== mode) {
+    // Only on entry. An explicit choice to follow both views survives a track change.
+    if (mode === "lyrics" && panel.name === "lyrics") showPanel("queue", false);
     for (const tab of $("now-page").querySelectorAll("[data-now-mode]")) {
       const active = tab.dataset.nowMode === mode;
       tab.setAttribute("aria-selected", active);

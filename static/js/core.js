@@ -42,11 +42,13 @@ const mine = () => state.playlists.filter(p => p.owned !== false && !["SE", "RDP
 
 /* ---------- server ---------- */
 const aged = new WeakSet();   // answers that came from an older copy on disk
-async function api(path, body, headers = {}) {
+async function api(path, body, headers = {}, {signal, onResponse} = {}) {
   let r;
-  try { r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) }); }
-  catch { throw new Error("Moresic is not answering. Quit it and open it again."); }
+  try { r = await fetch(path, body === undefined ? { headers, signal } : { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal }); }
+  catch { signal?.throwIfAborted(); throw new Error("Moresic is not answering. Quit it and open it again."); }
+  onResponse?.(r);
   const data = await r.json().catch(() => ({}));
+  signal?.throwIfAborted();
   if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${r.status}).`);
   if (r.headers.get("X-Stale")) aged.add(data);
   return data;

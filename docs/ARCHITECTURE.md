@@ -47,3 +47,26 @@ Start with [history tests](../tests/python/test_music_history.py), [dashboard ch
 ## Evaluating search and discovery
 
 The [search report](benchmarks/SEARCH.md) describes ranking and typo-tolerance tests. The [recommendations report](benchmarks/RECOMMENDATIONS.md) covers daily mixes and discovering unfamiliar artists. Both use synthetic music catalogues and explain how to reproduce the measurements.
+
+### Search timings
+
+Run `node tests/ui/integration.cjs` with the project environment ready to compare a simulated 75 ms provider call with a cached repeat. For a search in the browser, inspect the response's `Server-Timing` header or run this in the developer console.
+
+```js
+console.table(performance.getEntriesByType("measure")
+  .filter(entry => entry.name.startsWith("moresic.search."))
+  .map(({name, startTime, duration, detail}) => ({name, startTime, duration, ...detail})))
+```
+
+All durations are milliseconds. The local measures record the category, cache and request state without the search text, results or profile.
+
+| Measure | Interpretation |
+| --- | --- |
+| `moresic.search.request` | Fetch through JSON decoding. `headersMs` ends when the browser receives the response headers. |
+| `serverMs` | Time inside the local service through response headers, including provider time. `cache` reports a page hit, miss, stale result or bypass. |
+| `providerMs` | Wall time waiting for the music provider, including shared in-flight calls. Concurrent waits count once. |
+| `networkMs` | Estimated browser and loopback overhead through headers, calculated as `headersMs - serverMs` with a floor of zero. It includes browser scheduling. |
+| `moresic.search.render` | Synchronous work to build results and update the DOM. |
+| `moresic.search.frame` | Estimated time from the same render start through a task after the next animation frame. Includes scheduling and layout. Actual screen presentation may differ. |
+
+Compare these intervals individually because some overlap. A slow search offers a retry after 2.5 seconds and the client times out each request after 15 seconds.

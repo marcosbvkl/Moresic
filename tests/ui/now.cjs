@@ -32,6 +32,38 @@ async function checkLayout(page) {
   assert.deepEqual(problems,[]);
 }
 
+async function discovery(browser) {
+  await scenario(browser,{hash:"#/library",width:1024,height:650},async({page})=>{
+    const cover=page.locator(".p-art"), cue=page.locator(".p-cue");
+    const time=await page.evaluate(()=>player.time);
+    for (const width of [1024,320]) {
+      await page.setViewportSize({width,height:650});
+      await cue.waitFor();
+      assert.equal((await cue.innerText()).trim(),"Now playing");
+      assert.ok(await page.locator(".p-art > .ico").isVisible());
+      assert.match(await cover.getAttribute("title"),/Deck, Temple, Coast, Lyrics and Focus/);
+      await cover.press("Enter");
+      await page.locator("#now-page").waitFor();
+      await checkLayout(page);
+      const labels=page.locator("[data-now-mode] span,#now-focus span");
+      assert.deepEqual(await labels.allInnerTexts(),["Deck","Temple","Coast","Lyrics","Focus"]);
+      assert.ok(await labels.evaluateAll(nodes=>nodes.every(el=>el.offsetWidth && el.offsetHeight)));
+      await page.locator("#now-close").click();
+      await page.waitForFunction(()=>state.page.name==="library");
+    }
+    await page.keyboard.press("Control+j");
+    const input=page.locator("#command-q");
+    await input.fill("coast");
+    await input.press("Enter");
+    await page.locator('#front[data-mode="coast"]').waitFor();
+    await page.keyboard.press("Control+j");
+    await input.fill("focus mode");
+    await input.press("Enter");
+    await focusState(page,true);
+    assert.equal(await page.evaluate(()=>player.time),time);
+  });
+}
+
 async function modes(browser) {
   await scenario(browser,{},async({page,requests})=>{
     assert.equal(await tab(page,"deck").getAttribute("aria-selected"),"true");
@@ -317,7 +349,7 @@ async function renderers(browser) {
 (async()=>{
   const browser=await launch();
   try {
-    const cases=[modes,focus,phone,empty,posters];
+    const cases=[discovery,modes,focus,phone,empty,posters];
     if(process.env.MORESIC_TEST_SCENES==="1")cases.push(coast,recovery,renderers);
     // Name cases on the command line to run a part of the suite.
     const names=process.argv.slice(2);

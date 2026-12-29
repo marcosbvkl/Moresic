@@ -22,6 +22,10 @@ You can browse public music straight away. Go to **Settings** and sign in to You
 | `in:"Road trip" is:unplayed` | Tracks from a playlist with no play recorded on this device |
 | `is:bookmark is:later` | Tracks with a bookmark that are also saved for later |
 
+Search for an artist and open **Albums** to see releases credited to that artist first. Albums come before EPs and singles. When more than one format is available, use **All releases** to pick one. Use `title:` or `album:` to look for a specific title.
+
+While the catalog loads, you can play matches from **In your music**. If a search takes more than 2.5 seconds, you can keep waiting or choose **Retry**. A failed update leaves earlier results available.
+
 Playlist import accepts text, links and playlist files. Review uncertain matches before creating a playlist. The history importer below works on plays and leaves your playlists alone.
 
 ## Listening history
@@ -57,9 +61,19 @@ A file entry needs a YouTube Music activity header, a `music.youtube.com/watch` 
 
 ## Personalize playback
 
-Switch between the default marble finish and **Studio**, or change just the player bar. Open the [sculpture gallery](previews/gallery.png) from the DJ portrait to choose a sculpture, headphones and lighting. Use moving scenes, stills or posters. Moresic also follows the reduced-motion preference.
+Switch between the default marble finish and **Studio**, or change just the player bar. On desktop, drag the inner edge of either sidebar to resize it. You can also focus the divider and use Left or Right, hold Shift for larger steps, or use Home and End for the limits. Double-click the divider or press Enter to restore its default width.
 
-**Now playing** has Deck, Temple, Coast and Lyrics views. Save queues and moments, loop a passage or set a sleep timer. The layout also works in a [narrow window](previews/mobile.png).
+Click the track cover or **Now playing** in the player bar. Choose **Deck**, **Temple**, **Coast** or **Lyrics** and use **Focus** to hide the sidebars. You can also find each view in **Quick actions**. If the sidebar already shows lyrics, opening the main Lyrics view switches the sidebar to **Queue**. You can choose **Related** or reopen sidebar lyrics. Select a synced line to jump to that moment in the song.
+
+Save queues and moments, loop a passage or set a sleep timer. The layout also works in a [narrow window](previews/mobile.png).
+
+### Sculpture gallery
+
+Open the [gallery](previews/gallery.png) from the DJ portrait and preview the sculpture and headphone finish. **Use as my DJ** saves the selection on this device. **Current DJ** confirms the saved portrait.
+
+Focus the sculpture with Tab. Use the arrows to turn and tilt, + and − to zoom, Shift with the arrows to pan while zoomed in, and Home or 0 to reset. Press F to expand, Esc to return, and Space to toggle rotation. Choose **Keys** or press ? in the viewer for the full list.
+
+**Reduce motion** skips the entrance animation, momentum and automatic rotation. The viewer applies this automatically with **Still** scenery or the system reduced-motion preference. **Off** uses images and still lets you preview and select your DJ.
 
 ### The terrace at different times of day
 

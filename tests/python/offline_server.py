@@ -10,6 +10,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import uvicorn
@@ -63,6 +64,13 @@ def main():
             def get_search_suggestions(self,query,**opts):
                 return ["Blue Canopy","Canopy Study"]
             def search(self,query,filter=None,limit=25,**opts):
+                if query=="Casa Azul" and filter=="albums":
+                    time.sleep(.075)  # identifiable provider latency in the browser trace
+                    return [
+                        dict(title="Casa Azul",artist="West Pool",type="Single",resultType="album",browseId="MPREone"),
+                        dict(title="Spring",artist="Casa Azul",type="Single",resultType="album",browseId="MPREtwo"),
+                        dict(title="Letters",artist="Casa Azul",type="Album",resultType="album",browseId="MPREthree"),
+                    ]
                 if filter in (None,"songs"):
                     return [make(1),make(2),make(5),*[make(i) for i in range(60,90)]][:limit]
                 return []

@@ -485,6 +485,7 @@ const { hideSugg, searchFor, showSearch } = (() => {
           ${visible.map(([id, label]) => `<option value="${id}" ${more && id === kind ? "selected" : ""}>${esc(label)}</option>`).join("")}
         </select>
       </nav>
+      <div id="search-progress" role="status" aria-atomic="true" tabindex="-1"></div>
       <div id="search-local"></div>
       <div id="search-results"></div></div>`;
     setupFilters(parts); updatePin();
@@ -497,7 +498,15 @@ const { hideSugg, searchFor, showSearch } = (() => {
     }
     stage.querySelectorAll("[data-filter]").forEach(b => { b.onclick = () => searchFor(expression(active[b.dataset.filter][1])); });
     const scope = stage.querySelector('.search-scope[aria-current="page"]');
-    if (scope) scope.parentElement.scrollLeft = scope.offsetLeft - (scope.parentElement.clientWidth - scope.offsetWidth) / 2;
+    if (scope) {
+      const strip = scope.parentElement;
+      // Either sidebar can change the available space without a window resize.
+      new ResizeObserver((_, observer) => {
+        if (!strip.isConnected) return observer.disconnect();
+        if (scope.offsetLeft < strip.scrollLeft || scope.offsetLeft + scope.offsetWidth > strip.scrollLeft + strip.clientWidth - 16)
+          strip.scrollLeft = scope.offsetLeft - (strip.clientWidth - scope.offsetWidth) / 2;
+      }).observe(strip);
+    }
   }
 
   /* ---------- results ---------- */
@@ -505,19 +514,19 @@ const { hideSugg, searchFor, showSearch } = (() => {
   const seeAll = (query, kind) => `<a class="search-more" href="${destination(query, kind)}" aria-label="See all ${esc(names[kind].toLowerCase())}">See all${icon("fwd")}</a>`;
   function bestHit(item) {
     const song = isSong(item), id = song ? item.videoId : item.id, round = ["artist", "user"].includes(item.kind);
-    const type = song ? item.episode ? "Episode" : item.video ? "Video" : "Song" : cardNames[item.kind];
+    const type = song ? item.episode ? "Episode" : item.video ? "Video" : "Song" : item.releaseType || cardNames[item.kind];
     const title = song ? `<button class="search-title" aria-label="Play ${esc(item.title)}" ${canPlay(item) ? "" : "disabled"}>${esc(item.title)}</button>` :
       `<a class="search-title" href="${cardLink(item)}">${esc(item.title)}</a>`;
     return `<article class="best${round ? " round" : ""}" style="--c:${colour(id)}" data-k="${keep(item)}">
       <div class="search-art">${cover({ id, thumb: item.thumb }, 380)}</div>
       <div class="search-top-info"><span>Top result · ${esc(type)}</span><h2>${title}</h2>
-        <p>${song ? people(item) : esc(item.subtitle)}${item.available === false ? " · Unavailable" : ""}</p>
+        <p>${song ? people(item) : esc(item.releaseType ? [item.artists, item.year].filter(Boolean).join(" · ") : item.subtitle)}${item.available === false ? " · Unavailable" : ""}</p>
         <div class="row">${item.kind !== "user" && (!song || canPlay(item)) ? `<button class="btn flood" data-play>${icon("play")}Play</button>` : ""}
           <button class="icon-btn" data-more aria-label="More for ${esc(item.title)}">${icon("dots")}</button>
         </div>
       </div></article>`;
   }
-  function empty(query, error) {
+  function empty(query) {
     if (deviceOnly(query)) {
       const parts = parseQuery(query);
       const message = parts.states.some(key => !Object.hasOwn(localFlags, key))
@@ -525,15 +534,16 @@ const { hideSugg, searchFor, showSearch } = (() => {
         : parts.playlist ? "Check the playlist name and open it once to cache the songs." : "Try removing a filter or saving a song first.";
       return `<div class="empty search-empty"><b>No matches on this device</b>${message}<div class="row"><button class="btn quiet" data-edit>Edit search</button></div></div>`;
     }
-    return `<div class="empty search-empty"><b>${error ? "Couldn’t load the catalog" : "No matches"}</b>
-      ${error ? esc(error) : "Try fewer words, remove a filter or describe what you remember."}
-      <div class="row">${error ? '<button class="btn quiet" data-retry>Retry</button>' : ""}
+    return `<div class="empty search-empty"><b>No matches</b>
+      Try fewer words, remove a filter or describe what you remember.
+      <div class="row">
         <button class="btn quiet" data-edit>Edit search</button>
         <a href="${destination(query, "describe")}" class="btn quiet">${icon("oracle")}Describe it with AI</a>
       </div></div>`;
   }
   function notice(message) {
-    return `<div role="status" class="search-notice">${icon("info")}<span>${esc(message)}</span><button data-retry class="search-text">Retry</button></div>`;
+    const signIn = /sign in|sign-in|expired/i.test(message) ? '<a class="search-text" href="#/settings">Sign in</a>' : "";
+    return `<div class="search-notice">${icon("info")}<span>${esc(message)}</span>${signIn}<button data-retry class="search-text">Retry</button></div>`;
   }
   function renderList(host, items, kind, source, prefs = {}, paging = null) {
     const tracks = items.filter(isSong), cards = items.filter(x => !isSong(x));
@@ -542,6 +552,7 @@ const { hideSugg, searchFor, showSearch } = (() => {
     if (tracks.length) options.push(["artist", "Artist A–Z"], ["album", "Album A–Z"]);
     if (tracks.some(t => Number.isInteger(t.localPlays))) options.push(["played", "Most played here"], ["fewest", "Least played here"]);
     const timed = tracks.some(t => t.seconds > 0);
+    const formats = kind === "albums" ? [...new Set(cards.map(c => c.releaseType).filter(Boolean))] : [];
     if (timed) options.push(["short", "Shortest first"], ["long", "Longest first"]);
     const checkboxes = [
       ["liked", "Liked only", t => t.like === "LIKE"],
@@ -549,7 +560,7 @@ const { hideSugg, searchFor, showSearch } = (() => {
       ["playable", "Playable only", canPlay],
     ].filter(([, , test]) => tracks.some(test) && tracks.some(t => !test(t)));
     const fields = items.length > 1;
-    host.innerHTML = `<div class="search-list">
+    host.innerHTML = `<div class="search-list${kind === "albums" ? " search-releases" : ""}">
       <div class="search-list-top">
         ${tracks.length ? `<button class="btn flood" id="all">${icon("play")}Play</button><button class="btn quiet" id="mix">${icon("shuffle")}Shuffle</button>` : ""}
         <span role="status" aria-live="polite" id="search-tally"></span>
@@ -557,7 +568,8 @@ const { hideSugg, searchFor, showSearch } = (() => {
         ${fields ? `<select id="search-sort" aria-label="Sort results">${options.map(([key, text]) => `<option value="${key}">${text}</option>`).join("")}</select>` : ""}
       </div>
       ${fields ? `<div class="search-list-filters">
-        <label class="field">${icon("search")}<input type="search" id="search-within" aria-label="Filter these results" placeholder="Filter these results" autocomplete="off"></label>
+        <label class="field">${icon("search")}<input type="search" id="search-within" aria-label="Filter these results" placeholder="${formats.length > 1 ? "Filter results" : "Filter these results"}" autocomplete="off"></label>
+        ${formats.length > 1 ? `<select id="search-format" aria-label="Release type"><option value="">All releases</option>${formats.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("")}</select>` : ""}
         ${timed ? `<select aria-label="Duration" id="search-duration"><option value="">Any length</option><option value="short">Under 3 min</option><option value="mid">3–5 min</option><option value="long">Over 5 min</option></select>` : ""}
         ${checkboxes.map(([key, label]) => `<label class="search-check"><input type="checkbox" id="search-${key}">${label}</label>`).join("")}
         <button class="search-text" data-clear hidden>Reset</button>
@@ -565,7 +577,8 @@ const { hideSugg, searchFor, showSearch } = (() => {
       <div id="search-groups"></div><div id="hits"></div>
       <div class="empty search-empty" id="filter-empty" hidden><b>No results match these filters</b><button class="btn quiet" data-clear>Reset filters</button></div></div>`;
     const sort = $("search-sort"), term = $("search-within"), duration = $("search-duration");
-    const input = { sort, term, duration, ...Object.fromEntries(checkboxes.map(([key]) => [key, $("search-" + key)])) };
+    const input = { sort, term, duration, format: $("search-format"), ...Object.fromEntries(checkboxes.map(([key]) => [key, $("search-" + key)])) };
+    if (!formats.includes(prefs.format)) delete prefs.format;
     let list = null, playable = [];
     const durationMatch = t => {
       switch (prefs.duration) {
@@ -599,7 +612,7 @@ const { hideSugg, searchFor, showSearch } = (() => {
       const matches = item => filter.matches(item);
       const onlyTracks = prefs.duration || checkboxes.some(([k]) => prefs[k]);
       const visible = sorted(tracks.filter(t => matches(t) && durationMatch(t) && checkboxes.every(([k, , test]) => !prefs[k] || test(t))));
-      const groups = onlyTracks ? [] : sorted(cards.filter(matches));
+      const groups = onlyTracks ? [] : sorted(cards.filter(c => (!prefs.format || c.releaseType === prefs.format) && matches(c)));
       const total = visible.length + groups.length;
       playable = visible.filter(canPlay);
       if (tracks.length) { $("all").disabled = !playable.length; $("mix").disabled = playable.length < 2; }
@@ -681,21 +694,15 @@ const { hideSugg, searchFor, showSearch } = (() => {
     }).join("");
     const ownShelf = localSection(query, mine, own);
     const any = preview || shelves || ownShelf || rest.length;
-    let message = "";
-    if (data.partial?.length && any) message = notice(data.partial.includes("catalog") ? "The catalog is unavailable. Showing matches on this device." : "Some search categories couldn’t load.");
-    host.innerHTML = message + preview + '<div class="search-device-shelf">' + ownShelf + "</div>" + shelves +
+    host.innerHTML = preview + '<div class="search-device-shelf">' + ownShelf + "</div>" + shelves +
       (rest.length ? `<section class="shelf"><header class="search-line"><h2>${first ? "More songs" : "Songs"}</h2>${seeAll(query, "songs")}</header><div id="search-rest"></div></section>` : "") +
-      (any ? "" : empty(query, data.error));
+      (any || data.partial?.length ? "" : empty(query));
     if (rest.length) renderList($("search-rest"), rest, "songs", `Search · ${query}`, prefs);
-    // A collection write changes only this shelf. Re-query local state without contacting
-    // the catalogue or disturbing the current filter and sort on the neighbouring list.
-    host.refreshDeviceShelf = async () => {
-      const revision = localRevision, account = profile();
-      const updated = await act("search_library", { query, limit: 12 });
+    // A late device response or collection write should not replace the other results.
+    host.updateDeviceShelf = updated => {
       const shelf = host.querySelector(".search-device-shelf");
-      if (!host.isConnected || !shelf || revision !== localRevision || profile() !== account) return;
       const elsewhere = new Set([...featured, ...rest.map(t => t.videoId)]);
-      shelf.innerHTML = localSection(query, updated.tracks.filter(t => !elsewhere.has(t.videoId)), updated.playlists.filter(other));
+      shelf.innerHTML = localSection(query, (updated.tracks || []).filter(t => !elsewhere.has(t.videoId)), (updated.playlists || []).filter(other));
       if (shelf.childElementCount) host.querySelector(":scope > .search-empty")?.remove();
     };
   }
@@ -713,54 +720,147 @@ const { hideSugg, searchFor, showSearch } = (() => {
       else $("search-results")?.refreshDeviceShelf?.().catch(() => {});
     }, 75);
   });
+  // Keep timings local to DevTools. Never put a query, result or profile in the trace.
+  function measure(phase, start, detail) {
+    const name = "moresic.search." + phase;
+    if (performance.getEntriesByName(name, "measure").length >= 100) performance.clearMeasures(name);
+    performance.measure(name, { start, detail });
+  }
+  function measureRender(start, detail, active) {
+    measure("render", start, detail);
+    // Include scheduling and layout in a separate estimate through the next frame.
+    if (!document.hidden) requestAnimationFrame(() => setTimeout(() => {
+      if (active() && !document.hidden) measure("frame", start, detail);
+    }, 0));
+  }
+  async function request(name, args, category, fresh = false, controller = new AbortController()) {
+    const start = performance.now(), detail = { category, fresh };
+    const timeout = setTimeout(() => controller.abort(new Error("The request timed out.")), 15000);
+    try {
+      const data = await api("/api/do/" + name, args, fresh ? { "X-Fresh": "1" } : {}, {
+        signal: controller.signal,
+        onResponse(response) {
+          const headersMs = performance.now() - start;
+          detail.headersMs = headersMs;
+          const timing = response.headers.get("Server-Timing") || "";
+          const server = /server;dur=([\d.]+)/.exec(timing), provider = /provider;dur=([\d.]+)/.exec(timing);
+          detail.status = response.status;
+          detail.serverMs = server ? +server[1] : null;
+          detail.providerMs = provider ? +provider[1] : null;
+          detail.cache = /page;desc="(\w+)"/.exec(timing)?.[1];
+          // Time to response headers minus service work estimates browser/loopback overhead.
+          detail.networkMs = server ? Math.max(0, headersMs - detail.serverMs) : null;
+        },
+      });
+      const items = name === "search_library" ? data?.tracks : name === "search" ? data?.songs : data?.results;
+      if (!Array.isArray(items)) throw new Error("The response was incomplete. Please try again.");
+      return data;
+    } finally {
+      clearTimeout(timeout);
+      detail.aborted = controller.signal.aborted;
+      measure("request", start, detail);
+    }
+  }
+
   function showSearch(query, kind) {
     if (kind === "describe") { q.value = ""; return showDescribe(query); }
     q.value = query;
     if (!query.trim()) return showTools();
     if (deviceOnly(query)) kind = "library";
     if (!Object.hasOwn(names, kind)) kind = "all";
+    const carry = $("search-results")?.devicePreview;
     heading(query, kind);
-    const no = pageNo, host = $("search-results"), preview = $("search-local"), prefs = {}, account = profile();
-    let local, done = false;
-    const localData = kind === "all" ? act("search_library", { query, limit: 12 }).then(d => {
-      if (account !== profile()) return null;
-      local = d;
-      if (no === pageNo && !done) preview.innerHTML = localSection(query, d.tracks || [], d.playlists || []);
-      return d;
-    }).catch(() => null) : null;
-    host.onclick = e => {
-      if (e.target.closest("[data-retry]")) reload();
-      if (e.target.closest("[data-edit]")) { q.focus(); q.select(); }
-    };
-    async function load() {
-      try {
-        if (kind === "all") {
-          const data = await act("search", { query });
-          await localData; // include matching playlists even when a disk-cached answer arrives first
-          return data;
-        }
-        if (kind === "library") return await act("search_library", { query, limit: 200 });
-        const uploads = kind === "uploads";
-        return await act("search_music", { query, type: uploads ? "all" : kind, scope: uploads ? "uploads" : "catalog", limit: 80 });
-      } catch (e) {
-        if (kind === "all") {
-          if (wantFresh || done) throw e; // retain the already visible cached copy
-          await localData;
-          return { partial: ["catalog"], error: e.message };
-        }
-        throw e;
+    const no = pageNo, account = profile(), prefs = {};
+    const host = $("search-results"), preview = $("search-local"), progress = $("search-progress");
+    const active = () => no === pageNo && account === profile() && host.isConnected;
+    const uploads = kind === "uploads", library = kind === "library";
+    const label = kind === "all" ? "the catalog" : library ? "your music" : names[kind].toLowerCase();
+    const action = library ? "search_library" : kind === "all" ? "search" : "search_music";
+    const args = library ? { query, limit: 200 } : kind === "all" ? { query }
+      : { query, type: uploads ? "all" : kind, scope: uploads ? "uploads" : "catalog", limit: 80 };
+    let local, previous, pending;
+    async function loadLocal(reuse) {
+      const revision = localRevision;
+      // Share only the previous tab's request for this exact search and profile.
+      const reply = reuse?.query === query && reuse.account === account && reuse.revision === revision && reuse.kind !== kind
+        ? reuse.reply : request("search_library", { query, limit: 12 }, "library").catch(() => null);
+      host.devicePreview = { query, account, revision, kind, reply };
+      const data = await reply;
+      if (!active() || revision !== localRevision) return;
+      if (!data) { host.devicePreview = null; return; }
+      local = data;
+      if (preview.hidden) return;
+      const start = performance.now();
+      if (host.updateDeviceShelf) host.updateDeviceShelf(data);
+      else preview.innerHTML = localSection(query, data.tracks, data.playlists);
+      measureRender(start, { category: "library", preview: true }, active);
+    }
+    // Keep device matches usable while the provider is slow, on errors and through retries.
+    if (!library && !uploads) {
+      host.refreshDeviceShelf = loadLocal;
+      loadLocal(carry);
+    }
+    function draw(data) {
+      if (kind === "all") {
+        preview.replaceChildren();
+        drawAll(host, data, query, local, prefs);
+      } else {
+        const items = library ? [...(data.tracks || []), ...(data.playlists || [])] : data.results || [];
+        if (items.length) renderList(host, items, kind, `Search · ${query}`, prefs, library ? data : null);
+        else host.innerHTML = empty(query);
+        if (kind === "albums") host.after(preview);
+        else preview.hidden = true;
       }
     }
-    fill(load, data => {
-      if (account !== profile()) return;
-      done = true; preview.replaceChildren();
-      if (kind === "all") drawAll(host, data, query, local, prefs);
-      else {
-        const items = kind === "library" ? [...(data.tracks || []), ...(data.playlists || [])] : data.results || [];
-        if (items.length) renderList(host, items, kind, `Search · ${query}`, prefs, kind === "library" ? data : null);
-        else host.innerHTML = empty(query);
+    async function load(fresh = false) {
+      pending?.abort();
+      const controller = pending = new AbortController();
+      const current = () => active() && pending === controller;
+      host.setAttribute("aria-busy", "true");
+      progress.innerHTML = `<div class="search-notice">${icon("search")}<span>${previous ? "Updating" : "Searching"} ${esc(label)}…</span></div>`;
+      const slow = setTimeout(() => {
+        if (current()) progress.innerHTML = notice(`Still waiting for ${label}. This is taking longer than usual.`);
+      }, 2500);
+      let data;
+      try {
+        data = await request(action, args, kind, fresh, controller);
+      } catch (e) {
+        if (!current()) return;
+        if (kind === "all" && !previous) {
+          data = { partial: ["catalog"], error: e.message };
+        } else {
+          progress.innerHTML = notice(`Couldn’t load ${label}. ${e.message}${previous ? " Keeping earlier results." : ""}`);
+          return;
+        }
+      } finally {
+        clearTimeout(slow);
+        if (current()) host.setAttribute("aria-busy", "false");
       }
-    }, { into: host });
+      if (!current()) return;
+      progress.replaceChildren();
+      if (data.partial?.length) {
+        if (previous && !previous.partial?.length) {
+          progress.innerHTML = notice("Couldn’t refresh all categories. Keeping earlier results.");
+          return;
+        }
+        progress.innerHTML = notice(data.partial.includes("catalog")
+          ? `The catalog is unavailable. ${data.error || ""} Only matches on this device can be shown.` : "Some search categories couldn’t load.");
+      }
+      if (previous && (state.list?.on.size || JSON.stringify(data) === JSON.stringify(previous))) return;
+      const start = performance.now();
+      paintPage(draw, data, !!previous);
+      measureRender(start, { category: kind, fresh }, current);
+      previous = data;
+      if (aged.has(data) && !fresh) load(true);
+    }
+    host.parentElement.addEventListener("click", e => {
+      if (e.target.closest("[data-retry]")) {
+        if (!e.detail) progress.focus({ preventScroll: true });
+        load(true);
+      }
+      if (e.target.closest("[data-edit]")) { q.focus(); q.select(); }
+    });
+    load();
   }
 
   /* A description is sent to the configured model once. Back navigation reuses the answer. */

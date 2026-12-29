@@ -122,6 +122,11 @@ async function lyrics(browser) {
     await page.evaluate(()=>go("now"));
     await page.locator('[data-now-mode="lyrics"]').click();
     await page.locator("#now-lyrics [data-t='60'].sung").waitFor();
+    await page.locator("#p-queue").waitFor();
+    assert.equal(await page.locator("#tab-queue").getAttribute("aria-selected"),"true");
+    assert.ok(await page.locator("#p-lyrics").isHidden());
+    // The listener can still opt into both views with independent scroll positions.
+    await page.locator("#tab-lyrics").click();
     assert.equal(requests.filter(r=>r.name==="get_lyrics").length,2);
     assert.doesNotMatch(await page.locator("#p-lyrics").innerText(),/Stale reply/);
     await inspect(page,"lyrics");

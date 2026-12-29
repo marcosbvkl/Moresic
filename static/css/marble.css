@@ -34,7 +34,6 @@ html[data-surface="marble"] {
   --line:#d0cdc6; --shade:var(--marble-shadow); --glint:var(--marble-glint);
   --shade-2:var(--marble-halo); --soft:#e4e3dc; --veil:#efeeebc2;
   --stone-veil:#f5f4f1a6;
-  --rail-width:clamp(231px,17.9vw,288px);
 }
 html[data-surface="marble"][data-look="night"] {
   --floor:#0c0d10; --paper:#22232a; --deep:#e6bb76; --deep-ink:#231907;
@@ -94,8 +93,6 @@ html[data-surface="marble"][data-look="night"] {
   html[data-surface="marble"] .app > .crate { margin-left:11px; }
   html[data-surface="marble"] .app > .dj { margin-right:11px; }
   html[data-surface="marble"][data-dock="closed"] .app > .mid { margin-right:11px; }
-  html[data-surface="marble"][data-rail="narrow"] { --rail-width:87px; }
-  html[data-surface="marble"][data-rail="narrow"] .crate { padding-inline:6px; }
   html[data-surface="marble"] .topbar .brand-bar { padding-left:20px; }
   html[data-surface="marble"][data-rail="narrow"] .brand-bar { padding-inline:2px; }
 }

@@ -73,7 +73,14 @@ async def local_only(request: Request, call_next):
     if name == "127.0.0.1" and request.method == "GET" and request.url.path == "/":
         # YouTube refuses to play most music on pages served from a bare IP address, but accepts localhost.
         return RedirectResponse(f"http://localhost:{host.rsplit(':', 1)[1]}/" if ":" in host else "http://localhost/")
+    started = time.perf_counter()
     response = await call_next(request)
+    timer = getattr(request.state, "provider_timer", None)
+    if timer:
+        provider_ms = timer.milliseconds()
+        server_ms = (time.perf_counter() - started) * 1000
+        response.headers["Server-Timing"] = (f"server;dur={server_ms:.2f}, provider;dur={provider_ms:.2f}, "
+                                             f'page;desc="{request.state.page_cache}"')
     response.headers.setdefault("Cache-Control", "no-cache")
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # YouTube's player needs to know who embeds it
     response.headers["X-Frame-Options"] = "DENY"
@@ -225,16 +232,25 @@ class PageContext(Context):
 def do(name: str, request: Request, args: dict[str, Any]):
     job = request.headers.get("x-job", "")[:40]
     keep = KEEP.get(name)
+    ctx = PageContext(job)
+    if name in ("search", "search_music", "search_library"):
+        request.state.provider_timer = ctx.provider_timer = search.ProviderTimer()
+        request.state.page_cache = "bypass"
     try:
         # A saved device filter is a live view over a profile. Never copy it
         # into the persisted catalogue pages (including typed search_music).
         if name in ("search","search_music") and isinstance(args.get("query"),str) and search.read(args["query"]).device:
             keep = None
         if not keep:
-            return run(name, args, PageContext(job))[0]
+            return run(name, args, ctx)[0]
         account = library.account_key
         key = pages.key(account, name, args)
         revision = _ranking_revision() if name in ("search", "search_music") else None
+        if revision:
+            request.state.page_cache = "miss"
+            # Pre-format search pages have neither structured credits nor release ranking.
+            if name == "search" or args.get("type", "all") in ("all", "albums"):
+                key += "|releases-v2"
         kept = None if request.headers.get("x-fresh") else pages.get(key)
         if (revision and kept and args.get("scope") in ("uploads", "library")
                 and kept[0].get("_ranking_revision") != revision):
@@ -252,8 +268,10 @@ def do(name: str, request: Request, args: dict[str, Any]):
                     if top.get("videoId") and any(t.get("videoId")==top["videoId"] for t in local):
                         answer["top"]=None
             remember(answer)
+            if revision:
+                request.state.page_cache = "stale" if stale else "hit"
             return JSONResponse(answer, headers={"X-Stale": "1"} if stale else None)
-        out = run(name, args, PageContext(job))[0]
+        out = run(name, args, ctx)[0]
         if account != library.account_key:
             raise AppError("The account changed. Open this page again.")
         # A search can still return useful matches when one of its providers failed.

@@ -122,29 +122,32 @@
     </div>
   </header>
 
-  <aside class="crate slab" aria-label="Library">
-    <nav class="places" id="places" aria-label="Main">
-      <span class="nav-label">Listen</span>
-      <a href="#/home" data-page="home"><svg class="ico"><use href="#i-home"/></svg><span>Home</span></a>
-      <a href="#/explore" data-page="explore"><svg class="ico"><use href="#i-compass"/></svg><span>Discover</span></a>
-      <a href="#/mix" data-page="mix"><svg class="ico"><use href="#i-radio"/></svg><span>Daily mix</span></a>
-      <span class="nav-label">My music</span>
-      <a href="#/library/playlists" data-page="library"><svg class="ico"><use href="#i-crate"/></svg><span>Library</span></a>
-      <a href="#/saved" data-page="saved"><svg class="ico"><use href="#i-mark"/></svg><span>Listen later</span><small id="saved-count"></small></a>
-      <a href="#/stats" data-page="stats"><svg class="ico"><use href="#i-stats"/></svg><span>Listening stats</span></a>
-      <a href="#/sound" data-page="sound"><svg class="ico"><use href="#i-sound"/></svg><span>Acoustics</span></a>
-      <a href="#/tools" data-page="tools"><svg class="ico"><use href="#i-tools"/></svg><span>Tools</span></a>
-    </nav>
-    <div class="crate-tools">
-      <span class="nav-label">Playlists</span>
-      <button class="icon-btn" id="find-playlist" aria-label="Filter playlists" title="Filter playlists" aria-expanded="false" aria-controls="crate-filter"><svg class="ico"><use href="#i-search"/></svg></button>
-      <button class="icon-btn" id="new-playlist" aria-label="New playlist" title="New playlist"><svg class="ico"><use href="#i-new"/></svg></button>
-      <button class="icon-btn" id="refresh" aria-label="Refresh playlists" title="Refresh playlists"><svg class="ico"><use href="#i-refresh"/></svg></button>
+  <aside class="crate slab" id="crate" aria-label="Library">
+    <div class="crate-scroll scroll">
+      <nav class="places" id="places" aria-label="Main">
+        <span class="nav-label">Listen</span>
+        <a href="#/home" data-page="home"><svg class="ico"><use href="#i-home"/></svg><span>Home</span></a>
+        <a href="#/explore" data-page="explore"><svg class="ico"><use href="#i-compass"/></svg><span>Discover</span></a>
+        <a href="#/mix" data-page="mix"><svg class="ico"><use href="#i-radio"/></svg><span>Daily mix</span></a>
+        <span class="nav-label">My music</span>
+        <a href="#/library/playlists" data-page="library"><svg class="ico"><use href="#i-crate"/></svg><span>Library</span></a>
+        <a href="#/saved" data-page="saved"><svg class="ico"><use href="#i-mark"/></svg><span>Listen later</span><small id="saved-count"></small></a>
+        <a href="#/stats" data-page="stats" aria-label="Listening stats"><svg class="ico"><use href="#i-stats"/></svg><span>Listening stats</span><span class="compact-name" aria-hidden="true">Stats</span></a>
+        <a href="#/sound" data-page="sound"><svg class="ico"><use href="#i-sound"/></svg><span>Acoustics</span></a>
+        <a href="#/tools" data-page="tools"><svg class="ico"><use href="#i-tools"/></svg><span>Tools</span></a>
+      </nav>
+      <div class="crate-tools">
+        <span class="nav-label">Playlists</span>
+        <button class="icon-btn" id="find-playlist" aria-label="Filter playlists" title="Filter playlists" aria-expanded="false" aria-controls="crate-filter"><svg class="ico"><use href="#i-search"/></svg></button>
+        <button class="icon-btn" id="new-playlist" aria-label="New playlist" title="New playlist"><svg class="ico"><use href="#i-new"/></svg></button>
+        <button class="icon-btn" id="refresh" aria-label="Refresh playlists" title="Refresh playlists"><svg class="ico"><use href="#i-refresh"/></svg></button>
+      </div>
+      <label class="field" id="crate-filter" hidden><svg class="ico"><use href="#i-search"/></svg><span class="sr">Find a playlist</span><input id="crate-search" type="search" placeholder="Filter playlists" autocomplete="off"></label>
+      <nav class="spines scroll" id="spines" aria-label="Playlists"></nav>
     </div>
-    <label class="field" id="crate-filter" hidden><svg class="ico"><use href="#i-search"/></svg><span class="sr">Find a playlist</span><input id="crate-search" type="search" placeholder="Filter playlists" autocomplete="off"></label>
-    <nav class="spines scroll" id="spines" aria-label="Playlists"></nav>
     <div class="mini-screen" id="mini-screen" data-screen hidden></div>
-    <div class="crate-foot"><a class="account" id="account" href="#/settings">Connecting</a><a class="icon-btn" href="#/settings" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-gear"/></svg></a></div>
+    <div class="crate-foot"><a class="account" id="account" href="#/settings">Connecting</a><a class="icon-btn" href="#/settings" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-gear"/></svg><span class="compact-name">Settings</span></a></div>
+    <div class="resizer" id="nav-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="crate" aria-label="Adjust library sidebar width" aria-valuemin="136" aria-valuemax="420" aria-valuenow="244" title="Drag or use arrow keys to resize. Double-click or press Enter to reset."></div>
   </aside>
 
   <div class="mid slab">
@@ -154,7 +157,7 @@
   </div>
 
   <aside class="dj slab" id="dj" aria-label="Side panel">
-    <div class="resizer" id="resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust side panel width" aria-valuemin="300" aria-valuemax="520" aria-valuenow="340" title="Drag to resize, double-click to reset"></div>
+    <div class="resizer" id="resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="dj" aria-label="Adjust side panel width" aria-valuemin="304" aria-valuemax="520" aria-valuenow="340" title="Drag or use arrow keys to resize. Double-click or press Enter to reset."></div>
     <nav class="ptabs" id="ptabs" role="tablist" aria-label="Side panel">
       <button role="tab" data-panel="dj" id="tab-dj" aria-controls="p-dj"><svg class="ico"><use href="#i-oracle"/></svg>DJ</button><button role="tab" data-panel="queue" id="tab-queue" aria-controls="p-queue">Queue</button><button role="tab" data-panel="lyrics" id="tab-lyrics" aria-controls="p-lyrics">Lyrics</button><button role="tab" data-panel="related" id="tab-related" aria-controls="p-related">Related</button>
     </nav>

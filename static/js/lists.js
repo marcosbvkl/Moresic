@@ -250,7 +250,10 @@ const markShorts = () => document.querySelectorAll(".short[data-k]").forEach(el 
 function card(c, i = 0) {
   if (c.kind === "mood") return `<a class="mood" style="--c:${colour(c.title)};--at:${i}" href="${cardLink(c)}">${esc(c.title)}</a>`;
   const round = c.kind === "artist" || c.kind === "user", playable = c.kind !== "user";
-  return `<article class="sleeve${round ? " round" : ""}" style="--c:${colour(c.id)};--i:${i}" data-k="${keep(c)}"><span class="pic" style="display:block"><a class="sleeve-image" tabindex="-1" href="${cardLink(c)}" aria-label="Open ${esc(c.title)}">${cover(c)}</a>${playable ? `<button class="go-play" data-play aria-label="Play ${esc(c.title)}">${icon("play")}</button>` : ""}<button class="icon-btn more" data-more aria-label="More for ${esc(c.title)}">${icon("dots")}</button></span><a class="sleeve-name" href="${cardLink(c)}"><b>${esc(c.title)}</b><span class="n">${esc(c.subtitle)}</span></a></article>`;
+  const description = c.kind === "album" && c.releaseType
+    ? `<span class="release-format">${esc(c.releaseType)}</span> ${esc([c.artists, c.year].filter(Boolean).join(" · "))}`
+    : esc(c.subtitle);
+  return `<article class="sleeve${round ? " round" : ""}" style="--c:${colour(c.id)};--i:${i}" data-k="${keep(c)}"><span class="pic" style="display:block"><a class="sleeve-image" tabindex="-1" href="${cardLink(c)}" aria-label="Open ${esc(c.title)}">${cover(c)}</a>${playable ? `<button class="go-play" data-play aria-label="Play ${esc(c.title)}">${icon("play")}</button>` : ""}<button class="icon-btn more" data-more aria-label="More for ${esc(c.title)}">${icon("dots")}</button></span><a class="sleeve-name" href="${cardLink(c)}"><b>${esc(c.title)}</b><span class="n">${description}</span></a></article>`;
 }
 /* A song standing between albums and playlists, as in Listen Again. */
 const songCard = (t, i) => `<article class="sleeve" style="--c:${colour(t.videoId)};--i:${i}" data-k="${keep(t)}"><span class="pic" style="display:block">${cover({ id: t.videoId, thumb: t.thumb })}<button class="icon-btn more" data-more aria-label="More for ${esc(t.title)}">${icon("dots")}</button></span><button class="sleeve-name" aria-label="Play ${esc(t.title)}"><b>${esc(t.title)}</b><span class="n">${esc(t.artists || "Song")}</span></button></article>`;

@@ -156,9 +156,14 @@ def entry(i: dict) -> dict | None:
         channel = i.get("channel") or i.get("author") or {}
         return {**card, "kind": "podcast", "id": browse, "subtitle": (channel.get("name") if isinstance(channel, dict) else channel) or "Podcast"}
     if browse.startswith(("MPRE", "FEmusic_library_privately_owned_release")) or result == "album":
-        bits = [i.get("type") or "Album", names, i.get("year")]
+        # The provider routes albums, EPs and singles to the same detail page.
+        # Keep the actual format and individual credits separate from display text.
+        label = str(i.get("type") or "").strip()
+        release = {"album": "Album", "álbum": "Album", "single": "Single", "ep": "EP"}.get(label.casefold(), label or "Release")
+        year = str(i.get("year") or "")
         return {**card, "kind": "album", "id": browse, "playlistId": i.get("audioPlaylistId") or i.get("playlistId"),
-                "subtitle": ", ".join(b for b in bits if b), "explicit": bool(i.get("isExplicit"))}
+                "releaseType": release, "artists": names, "people": people, "year": year,
+                "subtitle": ", ".join(filter(None, (release, names, year))), "explicit": bool(i.get("isExplicit"))}
     playlist = i.get("playlistId") or i.get("podcastId") or browse.removeprefix("VL")
     if playlist:
         author = i.get("author")

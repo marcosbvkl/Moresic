@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Albums search prioritizes exact artist credits, labels albums, EPs and singles, and offers a release filter. Device matches remain available during slow searches and retries. [Search timings](docs/ARCHITECTURE.md#search-timings) separate provider waits, local service work, browser overhead and rendering.
+- Added a visible Now playing link, labeled view controls and Quick actions for Deck, Temple, Coast, Lyrics and Focus. Opening full-size lyrics switches a duplicate sidebar to Queue and keeps synced line tracking.
+- Enlarged navigation targets and metadata. Both desktop sidebars can be resized by dragging or using the keyboard.
+- Added a viewer shortcut guide and reduced motion to the sculpture gallery. Switching scenery preserves an unconfirmed DJ preview.
 - Added the [PolyForm Noncommercial License 1.0.0](LICENSE.md), which allows use, changes and sharing for noncommercial purposes, and a [notice](NOTICE.md) covering third-party materials.
 
 ## [5.1.1](https://github.com/marcosbvkl/Moresic/releases/tag/v5.1.1) · 2026-12-27

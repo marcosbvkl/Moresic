@@ -76,24 +76,33 @@ function drawPage(moved = false) {
 }
 const reload = () => drawPage();
 
+function paintPage(draw, data, refresh = false) {
+  if (!refresh) {
+    draw(data);
+    const hash = state.page.hash;
+    if (scrolls.has(hash) && stage.scrollTop === 0) { stage.scrollTop = scrolls.get(hash); lists.forEach(l => l.draw(true)); }
+    return;
+  }
+  const y = stage.scrollTop, rails = [...stage.querySelectorAll(".rail")].map(r => r.scrollLeft);
+  lists.length = 0; stage.classList.add("still"); draw(data);   // quietly: no entrance, same place
+  stage.scrollTop = y; stage.querySelectorAll(".rail").forEach((r, i) => { r.scrollLeft = rails[i] || 0; }); lists.forEach(l => l.draw(true));
+}
+
 /* Fetch, then draw, unless the user has moved on. Remembers where each page was scrolled to. An answer from an older copy is
    drawn at once and replaced when the new one differs. `into` fills only a part of the stage. */
 async function fill(load, draw, { wait: text = "", into = null } = {}) {
-  const mineNo = pageNo, hash = state.page.hash, ghosts = `<div class="ghosts">${Array.from({ length: 7 }, (_, i) => `<div class="ghost" style="--i:${i};margin:18px 0"></div>`).join("")}</div>`;
+  const mineNo = pageNo, ghosts = `<div class="ghosts">${Array.from({ length: 7 }, (_, i) => `<div class="ghost" style="--i:${i};margin:18px 0"></div>`).join("")}</div>`;
   if (into) into.innerHTML = ghosts; else stage.innerHTML = `<div class="page">${text ? `<h1>${esc(text)}</h1>` : ""}${ghosts}</div>`;
   try {
     const data = await load();
     if (mineNo !== pageNo) return;
     const before = aged.has(data) && JSON.stringify(data);
-    draw(data);
-    if (scrolls.has(hash) && stage.scrollTop === 0) { stage.scrollTop = scrolls.get(hash); lists.forEach(l => l.draw(true)); }
+    paintPage(draw, data);
     if (!before) return;
     wantFresh = true; let again; try { again = load(); } finally { wantFresh = false; }
     const newer = await again.catch(() => null);
     if (!newer || mineNo !== pageNo || state.list?.on.size || JSON.stringify(newer) === before) return;
-    const y = stage.scrollTop, rails = [...stage.querySelectorAll(".rail")].map(r => r.scrollLeft);
-    lists.length = 0; stage.classList.add("still"); draw(newer);   // quietly: no entrance, same place
-    stage.scrollTop = y; stage.querySelectorAll(".rail").forEach((r, i) => { r.scrollLeft = rails[i] || 0; }); lists.forEach(l => l.draw(true));
+    paintPage(draw, newer, true);
   } catch (e) {
     if (mineNo !== pageNo) return;
     const login = /sign in|sign-in|expired/i.test(e.message);

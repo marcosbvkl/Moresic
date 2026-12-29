@@ -422,7 +422,9 @@ function songChanged() {
 }
 function drawSong() {
   const t = now();
-  $("p-song").innerHTML = t ? `<a class="p-art" href="#/now" title="Now playing" aria-label="Now playing">${pic(t)}${icon("full")}</a><div style="min-width:0"><div class="t"><a href="#/now" title="${esc(t.title)}">${esc(t.title)}</a></div><div class="a">${people(t)}</div></div>
+  const hint = "Open Now playing (N) · Deck, Temple, Coast, Lyrics and Focus";
+  $("p-song").innerHTML = t ? `<a class="p-art" href="#/now" title="${hint}" aria-label="Open Now playing" aria-keyshortcuts="N">${pic(t)}${icon("full")}</a>
+    <div class="p-details"><a class="p-open" href="#/now" title="${hint}"><span class="p-cue">Now playing ${icon("expand")}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span></a><div class="a">${people(t)}</div></div>
     <div class="rate"><button class="icon-btn" data-rate="LIKE" aria-label="Like" title="Like (L)" aria-pressed="${t.like === "LIKE"}">${icon(t.like === "LIKE" ? "liked" : "like")}</button><button class="icon-btn" data-rate="DISLIKE" aria-label="Dislike" title="Dislike" aria-pressed="${t.like === "DISLIKE"}">${icon("dislike")}</button><button class="icon-btn" id="p-dots" aria-label="More for this song" title="More">${icon("dots")}</button></div>`
     : `<a class="idle" href="#/mix">${missingPic("moresic")}<span><b>Ready to listen?</b><small>Open your daily mix</small></span></a>`;
 }

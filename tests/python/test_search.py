@@ -138,6 +138,34 @@ class LocalTests(unittest.TestCase):
 
 
 class RankingTests(unittest.TestCase):
+    def test_discography_uses_credits_and_does_not_override_title_filters(self):
+        def release(key, title, artist, kind):
+            return {"kind": "album", "id": key, "title": title, "artists": artist, "releaseType": kind}
+
+        cards = [release("other", "Metallica", "Different Band", "Single"),
+                 release("tribute", "Metallica", "Metallica Tribute", "Album"),
+                 release("s", "One", "Metallica", "Single"),
+                 release("ep", "Short release", "Metallica", "EP"),
+                 release("a", "Ride the Lightning", "Metallica", "Album"),
+                 release("live", "Live", "Metallica", "Album")]
+        for text in ("Metallica", "METALLICA", "artist:Metallica", '"Metallica"'):
+            with self.subTest(text=text):
+                hits = search.rank_cards(search.read(text), cards)
+                self.assertEqual([c["id"] for c in hits[:4]], ["a", "live", "ep", "s"])
+        for query in ("title:Metallica", "album:Metallica"):
+            self.assertEqual([c["id"] for c in search.rank_cards(search.read(query), cards)], ["other", "tribute"])
+        self.assertEqual(search.rank_cards(search.read("One artist:Metallica"), cards)[0]["id"], "s")
+        found = search.everything(search.read("Metallica -live"), lambda k, _: cards if k == "albums" else
+                                  [{**cards[0], "top": True}] if k is None else [], {})
+        self.assertEqual([c["id"] for c in found["albums"][:3]], ["a", "ep", "s"])
+        self.assertNotIn("live", [c["id"] for c in found["albums"]])
+        self.assertEqual(found["top"]["id"], "a")
+        # A featured item can omit the format even when the typed search has it.
+        sparse = {**cards[2], "releaseType": "Release", "top": True}
+        found = search.everything(search.read("Metallica"), lambda k, _: [sparse] if k is None else
+                                  [cards[2]] if k == "albums" else [], {})
+        self.assertEqual(found["top"]["releaseType"], "Single")
+
     def test_exact_and_requested_versions_survive_popularity_and_upload_order(self):
         songs = [tune("karaoke", "Seaside", "Karaoke Band", views="1.5B"),
                  tune("remix", "Seaside (Remix)"), tune("acoustic", "Seaside (Acoustic)"),
@@ -239,6 +267,17 @@ class RankingTests(unittest.TestCase):
         cache.clear()
         self.assertEqual(cache.get("x", lambda: 12), 12)
 
+    def test_provider_timer_counts_overlapping_waits_once_and_stops_at_response(self):
+        timer = search.ProviderTimer()
+        with patch.object(search.time, "perf_counter", side_effect=[1, 2, 4, 6, 7]):
+            with timer:
+                with timer:
+                    self.assertEqual(timer.milliseconds(), 1000)  # partial response
+            self.assertEqual(timer.milliseconds(), 3000)
+            with timer:
+                pass
+            self.assertEqual(timer.milliseconds(), 4000)
+
 
 class ActionTests(unittest.TestCase):
     def setUp(self):
@@ -285,6 +324,23 @@ class ActionTests(unittest.TestCase):
         albums = self.call("search_music", query="artist:Nova album:East", type="albums")["results"]
         self.assertEqual([c["id"] for c in albums], ["MPRE123"])
         self.assertIn("Nova", albums[0]["subtitle"])
+
+    def test_album_formats_and_credits_survive_search_peek_and_deduplication(self):
+        self.response = [
+            dict(title="Céu", artist="Elsewhere", type="Single", resultType="album", browseId="MPRE1"),
+            dict(title="Dawn", artist="Céu", resultType="album", browseId="MPRE2"),
+            dict(title="Dawn", artist="Céu", type="SINGLE", resultType="album", browseId="MPRE2"),
+            dict(title="Blue", artists=[{"name":"Sol"}, {"name":"Céu", "id":"UC1"}], type="Álbum",
+                 year=2025, resultType="album", browseId="MPRE3"),
+            dict(title="Sky", artists=[{"name":"Céu"}], type="EP", resultType="album", browseId="MPRE4"),
+        ]
+        with patch.object(actions, "_mine", side_effect=AssertionError("Cards do not need the track index")):
+            result = self.call("search_music", query="ceu", type="albums", limit=3)
+        self.assertEqual([x["releaseType"] for x in result["results"]], ["Album", "EP", "Single"])
+        self.assertEqual(result["results"][0]["people"][1]["name"], "Céu")
+        self.assertEqual(result["results"][0]["subtitle"], "Album, Sol, Céu, 2025")
+        preview = self.call("peek", query="ceu", type="albums")
+        self.assertEqual([x["id"] for x in preview["cards"]], ["MPRE3", "MPRE4", "MPRE2", "MPRE1"])
 
     def test_preview_deduplicates_suggestions_and_preserves_the_current_category(self):
         self.response = [{**song(1), "resultType": "video"}, {**song(2), "resultType": "song"}]

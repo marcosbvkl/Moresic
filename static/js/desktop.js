@@ -20,7 +20,7 @@ function settingsApply() {
   if (scenery !== sceneryNow) {
     const before = sceneryNow; sceneryNow = scenery; document.documentElement.dataset.scenery = scenery; window.temple?.set({ scenery });
     if (before) { raiseScenes(); if (state.page.name === "now") raiseFront(); }
-    if (before && state.page.name === "gallery") drawPage();
+    if (before) galleryView?.syncScenery();
   }
   const o = { close_to_tray: s.close_to_tray, start_with_windows: s.start_with_windows, notify: s.notify };
   if (JSON.stringify(o) !== optionsNow) { optionsNow = JSON.stringify(o); native?.options(o); }

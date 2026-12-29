@@ -19,9 +19,14 @@ function portraitOptions() {
     finish:Object.hasOwn(finishes,p.finish) ? p.finish : "gold"};
 }
 const galleryLights = {studio:"Studio",sunset:"Sunset",nocturne:"Moonlight"};
+const galleryKeys = [
+  ["← / →", "Turn the sculpture"], ["↑ / ↓", "Tilt the sculpture"],
+  ["+ / −", "Zoom in or out"], ["Shift + arrows", "Pan while zoomed in"],
+  ["Home or 0", "Reset the view"], ["Space", "Toggle rotation when motion is enabled"],
+  ["F", "Expand or restore the viewer"], ["Esc", "Leave expanded view"], ["?", "Show these shortcuts"]
+];
 let galleryView = null;
-function showGallery(id) {
-  const initial = portraitOptions();
+function showGallery(id, initial = portraitOptions()) {
   const opts = {...initial,model:Object.hasOwn(PORTRAITS,id) ? id : initial.model};
   const light = store.get("museumLight", "studio");
   opts.light = Object.hasOwn(galleryLights,light) ? light : "studio";
@@ -42,9 +47,14 @@ function showGallery(id) {
       <div class="gallery-figure" id="exhibit" aria-label="Sculpture viewer">
         <div class="gallery-rings" aria-hidden="true"></div>
         <div class="still-art" aria-hidden="true"></div>
-        <div class="exhibit-object" id="exhibit-object" role="group" aria-label="Rotate sculpture. Use arrow keys to turn, plus and minus to zoom, Home to reset." tabindex="0"></div>
+        <div class="exhibit-object" id="exhibit-object" role="group" aria-label="Interactive sculpture" aria-describedby="art-instructions" tabindex="-1"></div>
+        <span class="sr" id="art-instructions">Use arrow keys to turn and tilt, plus and minus to zoom, Home to reset. Press question mark for all viewer shortcuts.</span>
+        <span class="sr" id="art-position" role="status"></span>
         <span class="exhibit-hint" id="art-hint" role="status">${live ? "Opening sculpture…" : "3D is off"}</span>
-        <div class="gallery-controls" id="art-controls" hidden>${tools.map(([id,label,glyph])=>`<button class="icon-btn" data-cam="${id}" aria-label="${label}" title="${label}" ${["spin","expand"].includes(id)?'aria-pressed="false"':""}>${icon(glyph)}</button>`).join("")}</div>
+        <div class="gallery-controls" id="art-controls" role="group" aria-label="Viewer controls" hidden>
+          ${tools.map(([id,label,glyph])=>`<button class="icon-btn" data-cam="${id}" aria-label="${label}" title="${label}" ${["spin","expand"].includes(id)?'aria-pressed="false"':""}>${icon(glyph)}</button>`).join("")}
+          <button data-cam="keys" aria-label="Viewer keyboard shortcuts" title="Viewer keyboard shortcuts (?)">${icon("command")}Keys</button>
+        </div>
       </div>
       <article class="gallery-info">
         <div class="gallery-label" id="art-label" aria-live="polite"></div>
@@ -58,6 +68,8 @@ function showGallery(id) {
           <a class="btn" id="art-sanctuary" href="#/home" hidden>${icon("temple")} Visit the temple</a>
         </div>
         <div class="gallery-light" id="art-lighting" hidden>
+          <label class="gallery-setting">Reduce motion <span id="art-motion-source"></span><input type="checkbox" id="art-reduce" class="switch" aria-describedby="art-motion-note"></label>
+          <p id="art-motion-note">Skip the entrance animation, momentum and auto-rotation.</p>
           <label class="gallery-setting" for="art-angle">${icon("sun")} Light angle <output id="art-degrees" for="art-angle">−38°</output></label>
           <input id="art-angle" type="range" min="-140" max="140" value="-38" aria-label="Light angle in degrees">
           <div class="light-picks" role="group" aria-label="Lighting">${Object.entries(galleryLights).map(([k,name])=>`<button data-illuminate="${k}">${name}</button>`).join("")}</div>
@@ -70,6 +82,20 @@ function showGallery(id) {
 
   const host = $("gallery"), object = $("exhibit-object"), hint=$("art-hint");
   let renderer, cancel = false, selected = 0;
+  const motion = $("art-reduce"), spin = host.querySelector('[data-cam="spin"]');
+  function syncMotion() {
+    const source = calm.matches ? "System setting" : state.settings.scenery === "still" ? "Still scenery" : "";
+    $("art-motion-source").textContent = source;
+    motion.disabled = !!source;
+    motion.checked = !!source || store.get("galleryReduceMotion", false) === true;
+    host.dataset.reduced = motion.checked;
+    spin.disabled = motion.checked;
+    spin.title = motion.checked ? "Rotation is off with reduced motion" : "Auto rotate (Space)";
+    renderer?.reduceMotion(motion.checked);
+  }
+  motion.onchange = () => { store.set("galleryReduceMotion", motion.checked); syncMotion(); };
+  syncMotion();
+  calm.addEventListener("change", syncMotion);
   const setActive = (field,key)=>host.querySelectorAll("["+field+"]").forEach(b=>b.setAttribute("aria-pressed",b.getAttribute(field)===key));
   function highlight() {
     const saved = portraitOptions(), same = opts.model===saved.model && opts.headphones===saved.headphones && (!opts.headphones || opts.finish===saved.finish);
@@ -105,6 +131,20 @@ function showGallery(id) {
     if (yes) { object.focus({preventScroll:true}); stage.scrollTop=0; }
     renderer?.resize();
   }
+  function showViewerKeys() {
+    ask({title:"Viewer keyboard shortcuts", yes:"", no:"Close",
+      body:`<p>Focus the sculpture to use these keys.</p><table class="table">${galleryKeys.map(([key, action]) =>
+        `<tr><td>${esc(key)}</td><td>${esc(action)}</td></tr>`).join("")}</table>`});
+  }
+  object.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const key = e.key.toLowerCase();
+    if (key !== "f" && key !== "?") return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    if (key === "f") expand(!host.classList.contains("expanded"));
+    else showViewerKeys();
+  });
   const keydown=e=>{
     if (e.key==="Escape" && host.classList.contains("expanded") && !dialog.open && menu.hidden) {
       e.preventDefault(); expand(false);
@@ -113,8 +153,16 @@ function showGallery(id) {
   const resize=()=>renderer?.resize();
   const seen = on=>renderer?.seen(on);
   galleryView={
-    seen,dispose(){
+    seen,
+    syncScenery() {
+      if (live === (state.settings.scenery !== "off")) return syncMotion();
+      // Off releases the WebGL context. Keep the in-progress portrait local to this visit.
+      this.dispose();
+      showGallery(opts.model, opts);
+    },
+    dispose(){
       cancel=true;
+      calm.removeEventListener("change",syncMotion);
       removeEventListener("scenequality",resize);
       document.removeEventListener("keydown",keydown);
       renderer?.dispose();
@@ -124,7 +172,7 @@ function showGallery(id) {
   document.addEventListener("keydown",keydown);
   function fallback() {
     host.classList.add("static-art");
-    object.tabIndex=-1; object.removeAttribute("aria-label");
+    object.tabIndex=-1;
     $("art-controls").hidden=$("art-lighting").hidden=true;
     $("art-unavailable").hidden=false;
     hint.textContent="Still view";
@@ -141,7 +189,7 @@ function showGallery(id) {
       if (ticket!==selected || cancel) return;
       host.classList.remove("static-art");
       host.classList.add("rendered");
-      hint.textContent=matchMedia("(pointer:coarse)").matches?"Drag to turn · Pinch to zoom":"Drag to turn · Scroll to zoom";
+      hint.textContent=matchMedia("(pointer:coarse)").matches?"Drag to turn · Pinch to zoom":"Drag or use arrows to turn · + / − to zoom";
       $("art-controls").hidden=$("art-lighting").hidden=false;
       $("art-unavailable").hidden=true;
       object.tabIndex=0;
@@ -177,6 +225,7 @@ function showGallery(id) {
       highlight(); renderer?.illuminate(illuminate,+$("art-angle").value);
     }
     if (cam==="expand") expand(!host.classList.contains("expanded"));
+    else if (cam==="keys") showViewerKeys();
     else if (cam) renderer?.cameraAction(cam);
   };
   describe();
@@ -184,7 +233,9 @@ function showGallery(id) {
   import("./scenes/exhibit.js").then(({createExhibit})=>{
     if(cancel) return;
     renderer=createExhibit(object,{
-      onSpin:on=>host.querySelector('[data-cam="spin"]').setAttribute("aria-pressed",on),
+      reduced:motion.checked,
+      onSpin:on=>spin.setAttribute("aria-pressed",on),
+      onPosition:text=>$("art-position").textContent=text,
       onLost:()=>{ if(!cancel) fallback(); },
       onRestore:()=>refresh(false),
     });

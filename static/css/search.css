@@ -25,7 +25,7 @@
 #sugg [role="option"] > .cover, #sugg [role="option"] > img { height: 39px; width: 39px; border-radius: 6px; }
 #sugg [role="option"] > .cameo { background: var(--c) url(/static/stone/slab.webp) center / 280px; }
 #sugg [role="option"].is-round > .cover { border-radius: 50%; }
-#sugg [role="option"] small, #sugg .home-of { font-size: 12px; font-weight: 400; margin-top: 3px; }
+#sugg [role="option"] small, #sugg .home-of { font-size: 13px; font-weight: 400; margin-top: 3px; }
 #sugg [role="option"]:hover { background: var(--slab-2); box-shadow: none; }
 #sugg [aria-selected="true"] { box-shadow: inset 3px 0 var(--gold); background: var(--search-wash); }
 #sugg [aria-selected="true"] > .ico, #sugg [aria-selected="true"] small { color: var(--gold); }
@@ -211,7 +211,7 @@
 .search-page .best.round .cover { border-radius: 50%; }
 .search-page .best:hover .cover { transform: scale(1.035); }
 .search-top-info, .search-art, .search-side { min-width: 0; }
-.search-top-info > span { color: #efcf8d; font-size: 10px; }
+.search-top-info > span { color: #efcf8d; font-size: 12px; }
 .search-page .best .search-title {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   font: 600 clamp(25px, 3.6cqi, 38px)/1.03 var(--script); text-decoration: none;
@@ -220,7 +220,7 @@
 .search-page .best a.search-title::after { content: ""; position: absolute; inset: 0; }
 .search-page .best button:disabled { opacity: 1; }
 .search-page .best p {
-  color: #f3ead8; margin: 8px 0 17px; font-size: 13px; line-height: 1.4;
+  color: #f3ead8; margin: 8px 0 17px; font-size: 14px; line-height: 1.4;
   overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .search-page .best p a, .search-page .best .row { position: relative; }
@@ -238,16 +238,17 @@
 /* Local refinements, status and recovery */
 .search-page .search-list { margin-top: 20px; }
 .search-list-top { margin-bottom: 12px; }
-.search-list-top #search-tally { color: var(--mute); font-size: 13px; margin-right: auto; }
-.search-list-top select, .search-list-filters select { font-size: 13px; }
+.search-list-top #search-tally { color: var(--mute); font-size: 14px; margin-right: auto; }
+.search-list-top select, .search-list-filters select { font-size: 14px; max-width:100%; }
 .search-list-filters { gap: 6px 14px; margin-bottom: 16px; }
 .search-page .search-list-filters .field { flex: 1 1 140px; font-size: 14px; }
 .search-page #search-groups:not(:empty) + .tracks { margin-top: 24px; }
 .search-page .search-notice {
-  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 14px;
   background: var(--search-wash); border-radius: var(--search-radius); margin-top: 18px; font-size: 14px;
 }
-.search-notice > span { flex: 1; }
+.search-notice > span { flex: 1 1 132px; overflow-wrap:anywhere; }
+.search-notice [data-retry] { min-height:40px; padding-inline:12px; font-size:14px; border:1px solid var(--border); border-radius:24px; }
 .search-notice .ico { color: var(--gold); }
 .search-empty { padding: clamp(26px, 6cqi, 64px) 8px; }
 .search-empty .row { justify-content: center; margin-top: 15px; }
@@ -272,7 +273,7 @@
   .search-page .search-columns { grid-template-columns: minmax(0, 1fr); }
   .search-page .search-scopes .search-scope, .search-page #search-category { font-size: 13px; }
   .search-form { padding: 14px; gap: 12px; }
-  .search-list-top #search-tally { flex-basis: 100%; order: 3; }
+  .search-list-top:has(#all) #search-tally { flex-basis: 100%; order: 3; }
   .search-list-top select { margin-left: auto; }
   .search-list-filters { gap: 6px 10px; }
   .search-page .shelf-top { flex-wrap: wrap; }
@@ -289,6 +290,20 @@
   .search-page .search-list-top .btn { padding: 0 10px; font-size: 13px; }
   .search-list-top select { max-width: 126px; }
   .search-page .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+}
+/* Put the artist and format beside the cover when a full grid would push them below the fold. */
+@media (max-height: 780px), (max-width: 650px) {
+  .search-page .search-releases { margin-top: 12px; }
+  .search-releases .wall { grid-template-columns: repeat(auto-fill, minmax(min(100%, 254px), 1fr)); gap: 16px 20px; }
+  .search-releases .sleeve {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding-right: 38px;
+  }
+  .search-releases .sleeve .pic { position: static; transform: none; transform-style: flat; margin: 0; }
+  .search-releases .pic::before, .search-releases .pic::after { display: none; }
+  .search-releases .sleeve .go-play { inset: calc(50% - 22px) auto auto 10px; }
+  .search-releases .sleeve .more { inset: calc(50% - 19px) 0 auto auto; width: 38px; height: 38px; opacity: 1; box-shadow: none; background: transparent; }
+  .search-releases .sleeve .more:hover { background: var(--slab-2); }
+  .search-releases .release-format { display: block; }
 }
 @media (max-width: 650px) {
   #sugg-options.sugg-in { grid-template-columns: minmax(0, 1fr); gap: 0; }

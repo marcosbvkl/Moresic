@@ -2,25 +2,33 @@
 /* Window layout, keyboard navigation, the command palette and lighting controls. */
 const rootEl = document.documentElement;
 const limitTo = (v, min, max) => Math.max(min, Math.min(max, v));
-const dockSize = () => limitTo(Number(store.get("panelWidth", 0)) || Math.round(innerWidth * .24), 304, Math.min(520, Math.floor(innerWidth * .38)));
+const dockMax = () => Math.max(304, Math.min(520, Math.floor(innerWidth * .38), innerWidth - 232 - 340));
+const dockSize = () => limitTo(Number(store.get("panelWidth", 0)) || Math.round(innerWidth * .24), 304, dockMax());
+const autoRail = dock => (dock && innerWidth - dockSize() < 865) || innerWidth < 970;
+const railKey = dock => "rail." + (autoRail(dock) ? "compact" : "wide");
 const visiblePanel = () => !document.body.classList.contains("focused") && (small() ? document.body.dataset.view === "dj" : rootEl.dataset.dock === "open");
 let wasSmall = small();
 let resizeJob = 0;
 function syncShell() {
   const phone = small(), split = innerWidth < 1200 ? "compact" : "wide";
   const dock = state.page.name === "gallery" ? state.galleryDock === true : store.get("dock." + split, split === "wide");
-  const autoRail = (dock && innerWidth - dockSize() < 865) || innerWidth < 970;
-  const rail = !phone && store.get("rail." + (autoRail ? "compact" : "wide"), autoRail);
+  // Leave the stage room, even when both panels have been enlarged on a wider screen.
+  const max = Math.max(232, Math.min(420, Math.floor(innerWidth * .36), innerWidth - (dock ? dockSize() : 0) - 340));
+  const preferred = Number(store.get("navWidth", 0)) || limitTo(Math.round(innerWidth * .18), 244, 288);
+  const width = store.get(railKey(dock), autoRail(dock)) ? 136 : limitTo(preferred, 136, max);
+  const rail = !phone && width < 232;
   rootEl.dataset.dock = !phone && !dock ? "closed" : "open";
   rootEl.dataset.rail = rail ? "narrow" : "wide";
+  rootEl.style.setProperty("--rail-width", phone ? "0px" : width + "px");
   rootEl.style.setProperty("--dock-width", dockSize() + "px");
-  $("resizer").setAttribute("aria-valuemax", Math.min(520, Math.floor(innerWidth * .38)));
+  $("nav-resizer").setAttribute("aria-valuemax", max);
+  $("nav-resizer").setAttribute("aria-valuenow", width);
+  $("resizer").setAttribute("aria-valuemax", dockMax());
   $("resizer").setAttribute("aria-valuenow", dockSize());
   const nav = $("toggle-nav");
   nav.setAttribute("aria-expanded", !rail);
   nav.setAttribute("aria-label", nav.title = (rail ? "Expand" : "Collapse") + " navigation");
   $("toggle-dock").setAttribute("aria-expanded", visiblePanel());
-  $("q").placeholder = innerWidth < 620 ? "Search music" : "Search songs, artists, albums or paste a link";
   if (wasSmall !== phone) { wasSmall = phone; setView("stage"); }
   syncTabs();
 }
@@ -30,7 +38,8 @@ function syncTabs() {
   $("tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.go || b.dataset.to) === mobileTab));
   $("b-queue").setAttribute("aria-pressed", visiblePanel() && panel.name === "queue");
   $("b-lyrics").setAttribute("aria-pressed", visiblePanel() && panel.name === "lyrics");
-  $("toggle-dock").querySelector("span").textContent = visiblePanel() ? ({ dj: "DJ", queue: "Queue", lyrics: "Lyrics", related: "Related" })[panel.name] : "Open DJ";
+  const label = { dj: "DJ", queue: "Queue", lyrics: "Lyrics", related: "Related" }[panel.name];
+  $("toggle-dock").querySelector("span").textContent = visiblePanel() ? label : "Open " + label;
   $("toggle-dock").setAttribute("aria-expanded", visiblePanel());
   $("toggle-dock").setAttribute("aria-label", visiblePanel() ? "Close side panel" : "Open side panel");
 }
@@ -47,8 +56,9 @@ function togglePanel(name) {
   else showPanel(name);
 }
 $("toggle-nav").onclick = () => {
-  const auto = (visiblePanel() && innerWidth - dockSize() < 865) || innerWidth < 970;
-  store.set("rail." + (auto ? "compact" : "wide"), rootEl.dataset.rail !== "narrow");
+  const expand = rootEl.dataset.rail === "narrow";
+  if (expand && store.get("navWidth", 0) < 232) store.set("navWidth", 0);
+  store.set(railKey(visiblePanel()), !expand);
   syncShell();
 };
 $("toggle-dock").onclick = () => setDock(!visiblePanel());
@@ -62,33 +72,51 @@ $("find-playlist").onclick = () => {
   else $("crate-search").focus();
 };
 $("crate-search").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); $("find-playlist").click(); $("find-playlist").focus(); } });
-document.querySelectorAll("#places a").forEach(a => a.title = a.textContent.trim());
+document.querySelectorAll("#places a").forEach(a => a.title = a.querySelector("span").textContent);
 document.querySelector(".skip-link").onclick = e => { e.preventDefault(); setView("stage"); stage.focus(); };
 document.addEventListener("click", e => {
   const a = e.target.closest?.('a[href^="#/"]');
   if (a && !e.defaultPrevented && small() && (a.hash === location.hash || (!location.hash && a.hash === "#/home"))) setView("stage");
 });
 addEventListener("resize", () => { cancelAnimationFrame(resizeJob); resizeJob = requestAnimationFrame(syncShell); });
-{
-  const grip = $("resizer");
-  const set = n => { store.set("panelWidth", n === 0 ? 0 : limitTo(n, 304, +grip.getAttribute("aria-valuemax"))); syncShell(); };
-  grip.ondblclick = () => set(0);
+// The space left by the title bar and sidebars varies independently of the window.
+new ResizeObserver(([entry]) => {
+  const width = entry.contentRect.width;
+  entry.target.placeholder = width < 115 ? "Search" : width < 240 ? "Search music"
+    : width < 330 ? "Search songs, artists or albums" : "Search songs, artists, albums or paste a link";
+}).observe($("q"));
+function bindResizer(grip, key, direction) {
+  const value = () => +grip.getAttribute("aria-valuenow");
+  const set = n => {
+    const width = limitTo(Math.round(n), +grip.getAttribute("aria-valuemin"), +grip.getAttribute("aria-valuemax"));
+    if (key === "navWidth") store.set(railKey(visiblePanel()), n === null && autoRail(visiblePanel()));
+    store.set(key, n === null ? 0 : width);
+    syncShell();
+  };
+  let start, width;
+  grip.ondblclick = () => set(null);
   grip.onpointerdown = e => {
-    if (e.button || small()) return;
+    if (e.button || !e.isPrimary || small()) return;
+    start = e.clientX; width = value();
     grip.setPointerCapture(e.pointerId); rootEl.classList.add("sizing");
   };
   grip.onpointermove = e => {
     if (!grip.hasPointerCapture(e.pointerId)) return;
     cancelAnimationFrame(resizeJob);
-    resizeJob = requestAnimationFrame(() => set(innerWidth - e.clientX));
+    resizeJob = requestAnimationFrame(() => set(width + direction * (e.clientX - start)));
   };
   grip.onlostpointercapture = () => rootEl.classList.remove("sizing");
   grip.onkeydown = e => {
-    const step = { ArrowLeft: 20, ArrowRight: -20, Home: -2000, End: 2000 }[e.key];
-    if (!step && e.key !== "Enter") return;
-    e.preventDefault(); e.stopPropagation(); set(step ? dockSize() + step : 0);
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const step = direction * (e.shiftKey ? 40 : 16);
+    const target = { ArrowLeft: value() - step, ArrowRight: value() + step,
+      Home: +grip.getAttribute("aria-valuemin"), End: +grip.getAttribute("aria-valuemax"), Enter: null }[e.key];
+    if (target === undefined) return;
+    e.preventDefault(); e.stopPropagation(); set(target);
   };
 }
+bindResizer($("nav-resizer"), "navWidth", 1);
+bindResizer($("resizer"), "panelWidth", -1);
 
 const LIGHTS = [
   ["clock","Local time",null,"time"], ["dawn","Sunrise",6.5,"dusk"], ["noon","Midday",12,"sun"],
@@ -137,7 +165,7 @@ function updateNowButton() {
   b.innerHTML=icon(classic || opened ? "expand":"full");
   b.style.transform=opened?"rotate(180deg)":"";
   b.setAttribute("aria-label",opened?"Close now playing":"Now playing");
-  b.title=(opened?"Close now playing":"Now playing")+" (N)";
+  b.title=opened ? "Close now playing (N)" : "Now playing (N) · Deck, Temple, Coast, Lyrics and Focus";
 }
 function playerStyleMenu(at) {
   const names=[["match","Match interface"],["marble","Marble · Greek key"],["studio","Studio · Timeline"]];
@@ -183,6 +211,8 @@ function quickActions() {
   add("View lyrics", "lyrics", () => showPanel("lyrics"));
   if (now()) {
     add("Now playing", "full", () => go("now"), "N");
+    for (const [mode, name, glyph] of nowModes) add("Now playing · " + name, glyph, () => openNowMode(mode));
+    add(document.body.classList.contains("focused") ? "Exit focus mode" : "Focus mode", "full", () => focusMode(), "Ctrl Shift F");
     add("Bookmark this moment", "mark", () => bookmarkMoment(), "B");
     add("Start radio from this song", "radio", () => playRadio({video_id:now().videoId},now().title));
     add("Mix from this song", "compass", () => go("mix",now().videoId));
